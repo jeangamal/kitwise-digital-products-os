@@ -14,7 +14,7 @@
 
 ## Recovery implementation in review
 
-- Branch `codex/recovery-review-gate` starts from recovered `main` and adds additive migration `0007_production_reviews.sql` plus a protected Chairman review API/UI. Review decisions are append-only and terminal; original/final KV assets and production job rows are never rewritten or deleted.
+- Reviewable PR [#15](https://github.com/jeangamal/kitwise-digital-products-os/pull/15) on branch `codex/recovery-review-gate` starts from recovered `main` and adds additive migration `0007_production_reviews.sql` plus a protected Chairman review API/UI. Review decisions are append-only and terminal; original/final KV assets and production job rows are never rewritten or deleted.
 - A candidate can become `approved_for_transfer` only for Adobe, only after automated visual/resolution evidence is already clear, and only with explicit Chairman confirmations for final-pixel quality, rights/releases, the numeric Adobe category and generative-AI disclosure. Rejection uses a fixed allowlisted reason. Neither decision performs a transfer, portal submission, publication or sale.
 - Approved metadata sidecars carry the reviewed Adobe category and still say `not_transferred` / `not_submitted`. AI-generated Shutterstock routing remains impossible.
 - The unresolved-preview count excludes only a recorded terminal review. This provides the missing safe backlog-resolution mechanism while preserving an auditable history; it does not silently approve any of the three live previews.
