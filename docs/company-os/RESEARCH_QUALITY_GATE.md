@@ -37,3 +37,9 @@ Expect to see **Curated Official Publisher Evidence**, a nonzero number of rejec
 ## Next missing department: True Commercial Validation
 
 A future Market Validation agent must join: (i) source-backed buyer interest, (ii) competing listing *quality and exact asset types*, (iii) real earnings/download history from authorized accounts, and (iv) per-pack production time and royalty yield. These observations—not an LLM's confidence—should determine production priorities and self-scaling.
+
+## Deep Research v2 evidence gate
+
+The November 30 review branch implements the missing-data contract before adding new providers. Each stock opportunity has eight factor assessments tied to compatible evidence IDs. If any factor lacks relevant evidence, the score is null and the decision is `research_required`; zero is not substituted for unknown. Rights, marketplace policy, production feasibility and minimum evidence quality are independent gates.
+
+Official publisher editorials and indexed snippets remain qualitative observations. They may support commercial-usefulness hypotheses, but they cannot by themselves support buyer-demand scores, marketplace supply gaps, visual differentiation, production feasibility, acceptance probability or long-term sales. Production consumes only an Adobe opportunity with a complete score of at least 70 and all four gates passed. See [DEEP_RESEARCH_V2_AUDIT.md](DEEP_RESEARCH_V2_AUDIT.md).

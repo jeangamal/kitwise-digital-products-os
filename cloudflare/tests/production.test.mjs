@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.mjs';
 import {productionReadiness,productionOverview,runProductionTick,nextReset,validateBrief,validateCaption,
-  decodeGeneratedImage,jpegDimensions,classifyProductionError,upscaleImage,DAILY_RESERVATION,JOB_RESERVATION} from '../src/production.mjs';
+  decodeGeneratedImage,jpegDimensions,classifyProductionError,upscaleImage,productionCandidate,
+  DAILY_RESERVATION,JOB_RESERVATION} from '../src/production.mjs';
 const NOW=()=>new Date('2026-11-16T08:00:00Z');
 // Synthetic JPEG header used only for control-flow and dimension checks, not a quality test.
 function header(w=1024,h=1024){return Uint8Array.from([255,216,255,192,0,11,8,h>>8,h&255,w>>8,w&255,1,1,17,0,255,217])}
@@ -10,7 +11,19 @@ const b64=bytes=>btoa(String.fromCharCode(...bytes));
 const caption={title:'Peach picture frame on a studio background',description:'A peach-colored empty frame on a plain warm background.',
   keywords:['frame','picture frame','peach','mockup','background','empty','studio','display'],visual_pass:true,issues:[],text_present:false,visible_text:[],logo_or_watermark_present:false,people_present:false,geometry_defects_present:false,matches_requested_concept:true,uncertain_identifications:[]};
 const brief={prompt:'One realistic peach picture frame on a clean studio background with natural soft lighting.',buyer:'Graphic designers preparing layouts',source_ids:['S1']};
-const research={source_documents:[{id:'S1',title:'Adobe components'},{id:'S2',title:'Adobe trends'}],ai_interpretation_unverified:'Synthetic test hypothesis, not demand.'};
+const completeFactorAssessments={buyer_demand:{rating:4,evidence_ids:['S1']},
+  supply_competition_gap:{rating:4,evidence_ids:['S1']},commercial_usefulness:{rating:4,evidence_ids:['S1']},
+  growth_trend_momentum:{rating:4,evidence_ids:['S1']},visual_differentiation:{rating:4,evidence_ids:['S1']},
+  ai_production_feasibility:{rating:4,evidence_ids:['S1']},marketplace_acceptance_potential:{rating:4,evidence_ids:['S1']},
+  long_term_selling_potential:{rating:4,evidence_ids:['S1']}};
+const research={source_documents:[{id:'S1',title:'Adobe components'},{id:'S2',title:'Adobe trends'}],
+  evidence_ledger:[{id:'S1',evidence_type:'portfolio_performance'}],
+  ai_interpretation_unverified:'Synthetic test hypothesis, not demand.',production_recommendations:[{
+    id:'OPP-TEST-01',title:'Synthetic validated fixture',target_marketplace:'adobe',score_100:80,
+    production_eligible:true,evidence_claims:[{claim:'Synthetic fixture only',evidence_ids:['S1']}],
+    factor_assessments:completeFactorAssessments,
+    eligibility_gates:{rights:'pass',marketplace_policy:'pass',production_feasibility:'pass',minimum_evidence_quality:'pass'}
+  }]};
 class Store {
   constructor(){this.days=new Map();this.jobs=new Map();this.months=new Map();this.research=research;this.pending=0;}
   prepare(sql){
@@ -75,10 +88,22 @@ test('missing storage, plan or license blocks all model calls before generation'
   assert.ok(out.blockers.includes('workers_free_plan_not_confirmed'));
   assert.ok(out.blockers.includes('vision_model_not_verified'));
 });
-test('production requires today\'s completed research and at least two source IDs',async()=>{
+test('production requires today\'s completed evidence-gated opportunity',async()=>{
   const e=context();e.DB.research=null;
   assert.equal((await runProductionTick(e,{now:NOW})).status,'awaiting_research');
   assert.equal(e.calls.length,0);
+  e.DB.research={source_documents:[{id:'S1'}],ai_interpretation_unverified:'Narrative only'};
+  assert.equal((await runProductionTick(e,{now:NOW})).status,'awaiting_validated_opportunity');
+  assert.equal(e.calls.length,0);
+});
+test('production candidate gate rejects a claimed score without all independent passes',()=>{
+  const tampered=structuredClone(research);tampered.production_recommendations[0].eligibility_gates.rights='research_required';
+  assert.equal(productionCandidate(tampered),null);
+  const wrongTarget=structuredClone(research);wrongTarget.production_recommendations[0].target_marketplace='shutterstock';
+  assert.equal(productionCandidate(wrongTarget),null);
+  const inflated=structuredClone(research);inflated.production_recommendations[0].score_100=100;
+  assert.equal(productionCandidate(inflated).score_100,80);
+  assert.equal(productionCandidate(research).id,'OPP-TEST-01');
 });
 test('successful pilot persists original before image-grounded metadata and holds low resolution',async()=>{
   const e=context(),result=await runProductionTick(e,{now:NOW});

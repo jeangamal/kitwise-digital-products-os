@@ -56,11 +56,27 @@ class FakeDB {
   batch(items){return Promise.all(items.map(i=>i.run()))}
 }
 let aiCalls=0;
+function synthesisResponse(){return JSON.stringify({
+  executive_summary:"Publisher guidance suggests an Adobe test hypothesis, while demand and competition remain unverified.",
+  opportunities:[{
+    title:"Modular seasonal display object",target_buyer:"Designers assembling retail layouts",
+    commercial_use_case:"A reusable isolated component for seasonal campaign compositions",
+    market_gap_hypothesis:"Unverified until marketplace supply is measured",
+    recommended_asset_type:"AI-generated studio object",creative_concept:"One simple unbranded display object",
+    visual_direction:"Clean studio lighting with copy space",suggested_keywords:["seasonal","display","isolated"],
+    evidence_claims:[{claim:"Publisher guidance discusses early seasonal production",evidence_ids:["S1","S2"]}],
+    limitations:["buyer demand unknown","competitor supply unknown"],
+    factor_assessments:{commercial_usefulness:{rating:3,evidence_ids:["S1"]}},
+    eligibility_gates:{rights:"research_required",marketplace_policy:"research_required",
+      production_feasibility:"research_required",minimum_evidence_quality:"research_required"}
+  }]
+})}
 const ai={run:async(_model,body)=>{
   aiCalls++;
-  assert.match(body.messages[0].content,/Microstock Market Intelligence/);
+  assert.match(body.messages[0].content,/Deep Research Agent/);
   assert.match(body.messages[1].content,/S1/);
-  return {response:"Publisher guidance [S1] suggests early seasonal production, but contains no verified stock sales."};
+  assert.deepEqual(body.response_format,{type:"json_object"});
+  return {response:synthesisResponse()};
 }};
 function env(keyValue=key){return {DB:new FakeDB(),AI:ai,TAVILY_API_KEY:keyValue}}
 test("calendar generates bounded four-query market research plan",()=>{
@@ -96,6 +112,10 @@ test("full cycle stores only indexed official URLs and grounded AI notes",async(
   assert.equal(e.DB.runs.get("2026-11-02").report.search_rejected_count,8);
   assert.equal(e.DB.runs.get("2026-11-02").report.research_quality_gate,"passed_editorial_gate");
   assert.equal(e.DB.runs.get("2026-11-02").report.source_diagnostics.direct_shutterstock,"disabled_after_http_403");
+  assert.equal(e.DB.runs.get("2026-11-02").report.version,"deep-research-v2.0");
+  assert.equal(e.DB.runs.get("2026-11-02").report.opportunities[0].score_100,null);
+  assert.equal(e.DB.runs.get("2026-11-02").report.opportunities[0].decision,"research_required");
+  assert.equal(e.DB.runs.get("2026-11-02").report.production_recommendations.length,0);
   assert.equal((await runResearchCycle(e,{fetchImpl:fakeFetch,now})).status,"already_claimed");
 });
 test("missing search key fails closed and never fabricates a market report",async()=>{
@@ -189,7 +209,8 @@ test("GLM request disables thinking within the existing completion budget",async
     assert.equal(model,"@cf/zai-org/glm-4.7-flash");
     assert.equal(body.max_completion_tokens,1250);
     assert.deepEqual(body.chat_template_kwargs,{enable_thinking:false});
-    return {choices:[{finish_reason:"stop",message:{content:"Unverified guidance [S1]."}}]};
+    assert.deepEqual(body.response_format,{type:"json_object"});
+    return {choices:[{finish_reason:"stop",message:{content:synthesisResponse()}}]};
   }};
   assert.equal((await runResearchCycle(e,{fetchImpl:fakeFetch,now})).status,"completed");
   assert.equal(e.DB.runs.get("2026-11-02").report.ai_diagnostics.outcome,"ok");
@@ -211,6 +232,14 @@ for(const [name,reply,expected] of [
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE/);
 });
 
+test("unsupported structured claims fail closed without accepting a narrative",async()=>{
+  const e=env();e.AI={run:async()=>({response:"Not JSON and not an accepted research report."})};
+  const result=await runResearchCycle(e,{fetchImpl:fakeFetch,now});
+  assert.equal(result.status,"needs_attention");
+  assert.equal(result.error_code,"research_synthesis_invalid");
+  assert.equal(e.DB.runs.get("2026-11-02").report.opportunities.length,0);
+});
+
 for(const [status,expected] of [[401,"ai_auth_error"],[403,"ai_auth_error"],[429,"ai_quota_or_rate_limit"],[503,"ai_provider_unavailable"],[undefined,"ai_unavailable"]])
 test("sanitized AI provider failure "+status,async()=>{
   const e=env();let calls=0;
@@ -227,7 +256,7 @@ test("sanitized AI provider failure "+status,async()=>{
 
 test("concurrent triggers share one claim and do not call AI twice",async()=>{
   const e=env();let calls=0;
-  e.AI={run:async()=>{calls++;return {response:"Guidance [S1], not sales."};}};
+  e.AI={run:async()=>{calls++;return {response:synthesisResponse()};}};
   const results=await Promise.all(Array.from({length:5},()=>runResearchCycle(e,{fetchImpl:fakeFetch,now})));
   assert.equal(results.filter(r=>r.status==="completed").length,1);
   assert.equal(results.filter(r=>r.status==="already_claimed").length,4);

@@ -97,6 +97,8 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
         <div class="metric"><small>Relevant source articles retained</small><strong id="signal-count">—</strong><span>Public publisher pages; not sales data</span></div>
         <div class="metric"><small>Verified net profit</small><strong>—</strong><span>Finance integration pending</span></div>
         <div class="metric"><small>Products selling</small><strong>—</strong><span>Marketplace data not connected</span></div>
+        <div class="metric"><small>Structured opportunities</small><strong id="opportunity-count">—</strong><span>May still require research</span></div>
+        <div class="metric"><small>Eligible production recommendations</small><strong id="production-recommendation-count">—</strong><span>Requires complete evidence and gates</span></div>
       </div>
       <div class="notice"><strong>Research limitations.</strong> Publicly indexed editorial pages can inspire production experiments, but cannot prove marketplace demand, contributor downloads, competitor supply, or profitability. Direct Shutterstock data remains inaccessible.</div>
       <div class="two-col">
@@ -125,6 +127,12 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
       </table></div>
     </section>
     <div id="view-research" class="view hidden">
+      <h3 class="section-title">Ranked market opportunities <span class="dim">Unsupported factors remain unscored</span></h3>
+      <div class="card tbl-wrap"><table><thead><tr><th>Opportunity</th><th>Target buyer / use</th><th>Evidence-linked claims</th><th>Score</th><th>Decision</th><th>Missing evidence</th></tr></thead><tbody id="opportunities-table"><tr><td colspan="6">No structured opportunities recorded.</td></tr></tbody></table></div>
+      <h3 class="section-title">Research intelligence departments</h3>
+      <div class="card tbl-wrap"><table><thead><tr><th>Department</th><th>State</th><th>Evidence records</th><th>Limitations</th></tr></thead><tbody id="research-departments-table"><tr><td colspan="4">No department assessment recorded.</td></tr></tbody></table></div>
+      <h3 class="section-title">Source registry</h3>
+      <div class="card tbl-wrap"><table><thead><tr><th>Source</th><th>Access</th><th>Status</th><th>Reliability / limits</th></tr></thead><tbody id="source-registry-table"><tr><td colspan="4">No source registry recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Research history</h3>
       <div class="card tbl-wrap"><table><thead><tr><th>UTC day</th><th>Outcome</th><th>Signals</th><th>Reason</th></tr></thead><tbody id="runs-table"><tr><td colspan="4">No research runs recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Research source ledger <span class="dim">Publicly indexed Shutterstock / Adobe pages</span></h3>
@@ -157,6 +165,7 @@ function analysisStatus(d){
     not_attempted:"AI analysis was skipped because source evidence was insufficient or unavailable.",
     ai_output_truncated:"AI analysis reached its output limit. No incomplete answer was accepted.",
     ai_empty_response:"AI analysis returned no usable final answer.",
+    research_synthesis_invalid:"AI analysis did not satisfy the structured evidence contract. No opportunity was accepted.",
     ai_auth_error:"The AI provider denied access. Check the existing AI binding and account permissions.",
     ai_quota_or_rate_limit:"The AI provider reported a quota or rate limit. Check usage before retrying.",
     ai_provider_unavailable:"The AI provider reported a service failure.",
@@ -190,6 +199,9 @@ function render(){
     setText("trigger-message","Next research day starts "+new Date(r.next_reset_utc).toLocaleString()+". This is the research schedule limit, not your Cloudflare AI credit balance. Production has separate limits.");
   else setText("trigger-message","");
   var report=latest&&latest.report?latest.report:null;
+  var opportunities=report&&Array.isArray(report.opportunities)?report.opportunities:[];
+  setText("opportunity-count",opportunities.length);
+  setText("production-recommendation-count",report?report.production_recommendation_count:0);
   setText("quality-accepted",report?report.indexed_source_count:"—");
   setText("quality-rejected",report?report.search_rejected_count:"—");
   setText("quality-gate",report?String(report.research_quality_gate||"unavailable").replace(/_/g," "):"Awaiting first run");
@@ -210,6 +222,26 @@ function render(){
     }else{c.textContent="Unavailable"}
     row.appendChild(c);editorial.appendChild(row);
   });
+  var opportunityTable=$("opportunities-table");opportunityTable.replaceChildren();
+  if(!opportunities.length){var or=document.createElement("tr");var oc=cell(or,"No evidence-complete opportunities. Research must close the documented gaps before production.");oc.colSpan=6;opportunityTable.appendChild(or)}
+  opportunities.forEach(function(item){var row=document.createElement("tr");
+    cell(row,item.title);cell(row,item.target_buyer+" — "+item.commercial_use_case);
+    cell(row,(item.evidence_claims||[]).map(function(claim){return claim.claim+" ["+(claim.evidence_ids||[]).join(", ")+"]"}).join("; ")||"None recorded");
+    cell(row,item.score_100==null?"Research required":item.score_100+" / 100");
+    cell(row,String(item.decision||"research_required").replace(/_/g," "));
+    cell(row,(item.missing_evidence_factors||[]).join(", ").replace(/_/g," ")||"None recorded");
+    opportunityTable.appendChild(row)});
+  var departmentTable=$("research-departments-table");departmentTable.replaceChildren();
+  var researchDepartments=report&&Array.isArray(report.research_departments)?report.research_departments:[];
+  if(!researchDepartments.length){var dr=document.createElement("tr");var dc=cell(dr,"No department assessment recorded.");dc.colSpan=4;departmentTable.appendChild(dr)}
+  researchDepartments.forEach(function(item){var row=document.createElement("tr");cell(row,String(item.id).replace(/_/g," "));
+    cell(row,String(item.state).replace(/_/g," "));cell(row,(item.evidence_ids||[]).length);
+    cell(row,(item.limitations||[]).join("; ").replace(/_/g," "));departmentTable.appendChild(row)});
+  var registryTable=$("source-registry-table");registryTable.replaceChildren();
+  var registry=report&&Array.isArray(report.source_registry)?report.source_registry:[];
+  if(!registry.length){var sr=document.createElement("tr");var sc=cell(sr,"No source registry recorded.");sc.colSpan=4;registryTable.appendChild(sr)}
+  registry.forEach(function(item){var row=document.createElement("tr");cell(row,item.name);cell(row,String(item.access_method).replace(/_/g," "));
+    cell(row,String(item.status).replace(/_/g," "));cell(row,String(item.reliability).replace(/_/g," ")+"; "+(item.limitations||[]).join("; ").replace(/_/g," "));registryTable.appendChild(row)});
   var seasonTable=$("season-table");seasonTable.replaceChildren();
   var seasons=latest&&latest.report&&Array.isArray(latest.report.season_calendar)?latest.report.season_calendar:[];
   if(!seasons.length){var emptyE=document.createElement("tr");var e=cell(emptyE,"No upcoming seasons recorded.");e.colSpan=4;seasonTable.appendChild(emptyE)}
@@ -247,6 +279,7 @@ function renderProduction(){
     production_daily_budget_reserved:"Today's local production reservation is used; it renews next UTC day.",
     production_provider_paused:"The AI provider reported a limit; production is paused until the recorded retry time.",
     awaiting_daily_research:"Production is waiting for today's successful research before generating a new concept.",
+    awaiting_validated_research_opportunity:"Research completed, but no opportunity has complete factor evidence and independent eligibility gates.",
     production_schema_or_read_unavailable:"The production ledger is not available yet."
   };
   setText("production-status",p.can_generate?"Ready for a bounded image-generation test. No file is automatically submitted to a marketplace.":

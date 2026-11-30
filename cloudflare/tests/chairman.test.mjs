@@ -103,6 +103,37 @@ test("valid chairman credential reads only private reports and sanitizes source 
   assert.equal(data.departments.find(d => d.name === "Microstock Market Intelligence").implemented, true);
 });
 
+test("authenticated research department exposes null scores and allowlisted evidence gaps",async()=>{
+  const deep={...row,report_json:JSON.stringify({...JSON.parse(row.report_json),
+    version:"deep-research-v2.0",
+    evidence_ledger:[{id:"S1",source:"Adobe Stock",source_url:"https://stock.adobe.com/pages/artisthub/get-inspired/design-assets-content-needs",
+      title:"Creative components guidance",evidence_type:"qualitative_observation",confidence:"medium",secret_excerpt:"PRIVATE"}],
+    research_departments:[{id:"competition_intelligence",state:"research_required",evidence_ids:[],
+      limitations:["no_current_marketplace_supply_measurement"],private_note:"PRIVATE"}],
+    source_registry:[{id:"adobe_stock_marketplace_supply",name:"Adobe supply observations",
+      access_method:"authorized_manual_snapshot_or_approved_api",status:"not_connected",
+      reliability:"unknown_until_observed",cost_status:"no_paid_access_approved",availability:"research_required",
+      limitations:["listing_counts_are_not_sales"],private_note:"PRIVATE"}],
+    opportunities:[{id:"OPP-20261130-01",title:"Utility component hypothesis",target_marketplace:"adobe",
+      target_buyer:"Commercial layout designers",commercial_use_case:"Reusable composition component",
+      evidence_claims:[{claim:"Adobe requests reusable creative components",evidence_ids:["S1"],private_note:"PRIVATE"}],
+      score_100:null,decision:"research_required",production_eligible:false,
+      missing_evidence_factors:["buyer_demand","supply_competition_gap"],private_note:"PRIVATE"}]
+  })};
+  const body=await (await worker.fetch(req("/api/overview",GOOD),envWithRows([deep]))).json();
+  assert.equal(body.research.latest.report.opportunities[0].score_100,null);
+  assert.equal(body.research.latest.report.opportunities[0].decision,"research_required");
+  assert.equal(body.research.latest.report.production_recommendation_count,0);
+  assert.equal(body.research.latest.report.research_departments[0].state,"research_required");
+  assert.deepEqual(body.research.latest.report.opportunities[0].evidence_claims,[{
+    claim:"Adobe requests reusable creative components",evidence_ids:["S1"],claim_type:"ai_interpretation"
+  }]);
+  assert.doesNotMatch(JSON.stringify(body),/PRIVATE|secret_excerpt|private_note/);
+  const elements=await dashboardFor([deep]);
+  assert.match(elements.get("opportunities-table").children[0].children[2].textContent,/Adobe requests reusable creative components \[S1\]/);
+  assert.match(elements.get("opportunities-table").children[0].children[3].textContent,/Research required/);
+});
+
 test("dashboard shows waiting state when no runs exist", async () => {
   const data = await chairmanOverview(envWithRows());
   assert.equal(data.research.latest, null);
