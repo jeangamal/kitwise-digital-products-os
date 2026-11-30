@@ -79,7 +79,7 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
 </aside>
 <main class="workspace">
   <header class="top">
-    <div><div class="eyebrow">KITWISE / CHAIRMAN OFFICE</div><h2>Company Command Center</h2><p>Research stock-asset opportunities using indexed marketplace publications and upcoming buying seasons.</p></div>
+    <div><div class="eyebrow">KITWISE / CHAIRMAN OFFICE</div><h2>Company Command Center</h2><p>Research commercial stock-asset opportunities across public web, design, campaign, trend and marketplace evidence.</p></div>
     <div class="header-right"><span class="status-pill"><span class="dot"></span>Cloud pilot</span><button id="lock" class="secondary-btn hidden" type="button">Lock</button></div>
   </header>
   <section id="login" class="gate card" aria-labelledby="login-title">
@@ -94,16 +94,16 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
     <div id="view-overview" class="view">
       <div class="grid">
         <div class="metric"><small>Research runs (recent)</small><strong id="runs-count">—</strong><span>Latest 10 recorded runs</span></div>
-        <div class="metric"><small>Relevant source articles retained</small><strong id="signal-count">—</strong><span>Public publisher pages; not sales data</span></div>
+        <div class="metric"><small>Relevant public sources retained</small><strong id="signal-count">—</strong><span>Cross-web evidence; not sales data</span></div>
         <div class="metric"><small>Verified net profit</small><strong>—</strong><span>Finance integration pending</span></div>
         <div class="metric"><small>Products selling</small><strong>—</strong><span>Marketplace data not connected</span></div>
         <div class="metric"><small>Structured opportunities</small><strong id="opportunity-count">—</strong><span>May still require research</span></div>
         <div class="metric"><small>Eligible production recommendations</small><strong id="production-recommendation-count">—</strong><span>Requires complete evidence and gates</span></div>
       </div>
-      <div class="notice"><strong>Research limitations.</strong> Publicly indexed editorial pages can inspire production experiments, but cannot prove marketplace demand, contributor downloads, competitor supply, or profitability. Direct Shutterstock data remains inaccessible.</div>
+      <div class="notice"><strong>Research limitations.</strong> Public-web reports, campaign guidance and trend signals can support production experiments, but cannot alone prove marketplace downloads, competitor supply, or profitability. Direct Shutterstock data remains inaccessible.</div>
       <div class="two-col">
         <article class="card"><div class="panel-top"><h4>Latest research cycle</h4><span id="latest-state" class="badge">Awaiting data</span></div><div id="latest-day" class="big-status">No run recorded</div><p id="latest-explain">The first scheduled run may not have occurred yet.</p><div class="panel-top panel-gap"><span class="dim" id="last-updated">Not yet available</span></div><button id="trigger" class="primary-btn" type="button">Run research now</button><div id="source-status" class="dim source-status"></div><div id="trigger-message" class="error" role="status"></div></article>
-        <article class="card"><div class="panel-top"><h4>AI Microstock Research Brief</h4><span class="badge">Unverified hypothesis</span></div><p id="ai-status" role="status">No AI diagnostics recorded for this run.</p><details><summary>Analysis diagnostics</summary><p id="ai-details" class="dim">No diagnostic metadata available.</p></details><div id="ai-summary" class="prose">No AI research interpretation is recorded yet.</div></article>
+        <article class="card"><div class="panel-top"><h4>Deep Web Research Brief</h4><span class="badge">Evidence-linked hypotheses</span></div><p id="ai-status" role="status">No AI diagnostics recorded for this run.</p><details><summary>Analysis diagnostics</summary><p id="ai-details" class="dim">No diagnostic metadata available.</p></details><div id="ai-summary" class="prose">No AI research interpretation is recorded yet.</div></article>
       </div>
       <h3 class="section-title">Daily asset production pilot</h3>
       <div class="card"><p id="production-status" role="status">Checking production readiness…</p><p id="production-budget" class="dim"></p><p id="production-stages" class="dim">Generation → visual screening and metadata → resolution and rights review → transfer handoff. Marketplace submission remains separate.</p><button id="production-trigger" class="primary-btn" type="button" disabled>Run one production test</button><div id="production-message" role="status" class="error"></div><div id="production-jobs"></div></div>
@@ -111,13 +111,13 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
     <section aria-label="Commercial opportunity shortlist">
       <h3 class="section-title">Research Relevance & Data Quality <span class="dim">Measured source coverage, not a sales forecast</span></h3>
       <div class="card">
-        <div class="list-line"><strong>Useful publisher articles retained</strong><span id="quality-accepted">—</span></div>
+        <div class="list-line"><strong>Relevant public-web sources retained</strong><span id="quality-accepted">—</span></div>
         <div class="list-line"><strong>Irrelevant or outdated results rejected</strong><span id="quality-rejected">—</span></div>
         <div class="list-line"><strong>Evidence quality gate</strong><span id="quality-gate">Awaiting first run</span></div>
         <div class="list-line"><strong>Numerical demand / competitive sales data</strong><span>Not connected</span></div>
         <p class="dim source-status" id="quality-details">Results will be screened for commercial relevance before reaching the AI.</p>
       </div>
-      <h3 class="section-title">Curated Official Publisher Evidence <span class="dim">Contributor briefs and commercial creative guidance only</span></h3>
+      <h3 class="section-title">Curated Public-Web Evidence <span class="dim">Research departments and source tiers, never raw search rankings</span></h3>
       <div class="card tbl-wrap"><table><thead><tr><th>Publisher</th><th>Evidence type</th><th>Contributor guidance</th><th>Source</th></tr></thead>
         <tbody id="editorial-briefs-table"><tr><td colspan="4">No relevant publisher articles retrieved yet.</td></tr></tbody>
       </table></div>
@@ -127,15 +127,19 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
       </table></div>
     </section>
     <div id="view-research" class="view hidden">
+      <h3 class="section-title">Grounded research findings <span class="dim">Observed claim, implication and exact evidence IDs</span></h3>
+      <div class="card tbl-wrap"><table><thead><tr><th>Finding</th><th>Observed evidence</th><th>Stock implication</th><th>Citations</th></tr></thead><tbody id="findings-table"><tr><td colspan="4">No structured findings recorded.</td></tr></tbody></table></div>
+      <h3 class="section-title">Upcoming occasions and designer needs</h3>
+      <div class="card tbl-wrap"><table><thead><tr><th>Occasion</th><th>Date / region</th><th>Designer need</th><th>Publishing window / citations</th></tr></thead><tbody id="occasions-table"><tr><td colspan="4">No source-linked occasions recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Ranked market opportunities <span class="dim">Unsupported factors remain unscored</span></h3>
-      <div class="card tbl-wrap"><table><thead><tr><th>Opportunity</th><th>Target buyer / use</th><th>Evidence-linked claims</th><th>Score</th><th>Decision</th><th>Missing evidence</th></tr></thead><tbody id="opportunities-table"><tr><td colspan="6">No structured opportunities recorded.</td></tr></tbody></table></div>
+      <div class="card tbl-wrap"><table><thead><tr><th>Opportunity / why now</th><th>Target buyer / use</th><th>What to create</th><th>Evidence-linked claims</th><th>Score</th><th>Decision</th><th>Missing evidence</th></tr></thead><tbody id="opportunities-table"><tr><td colspan="7">No structured opportunities recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Research intelligence departments</h3>
       <div class="card tbl-wrap"><table><thead><tr><th>Department</th><th>State</th><th>Evidence records</th><th>Limitations</th></tr></thead><tbody id="research-departments-table"><tr><td colspan="4">No department assessment recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Source registry</h3>
       <div class="card tbl-wrap"><table><thead><tr><th>Source</th><th>Access</th><th>Status</th><th>Reliability / limits</th></tr></thead><tbody id="source-registry-table"><tr><td colspan="4">No source registry recorded.</td></tr></tbody></table></div>
       <h3 class="section-title">Research history</h3>
       <div class="card tbl-wrap"><table><thead><tr><th>UTC day</th><th>Outcome</th><th>Signals</th><th>Reason</th></tr></thead><tbody id="runs-table"><tr><td colspan="4">No research runs recorded.</td></tr></tbody></table></div>
-      <h3 class="section-title">Research source ledger <span class="dim">Publicly indexed Shutterstock / Adobe pages</span></h3>
+      <h3 class="section-title">Research source ledger <span class="dim">Sanitized public-web evidence links</span></h3>
       <div class="card tbl-wrap"><table><thead><tr><th>Research topic</th><th>Indexed page</th><th>Retrieved (UTC)</th></tr></thead><tbody id="sources-table"><tr><td colspan="3">No public marketplace pages indexed.</td></tr></tbody></table></div>
     </div>
     <div id="view-departments" class="view hidden">
@@ -179,7 +183,7 @@ function render(){
   setText("runs-count",runs.length);setText("signal-count",latest?latest.evidence_count:"—");
   badge("latest-state",latest?latest.status:"awaiting_first_run");
   setText("latest-day",latest?latest.day:"No run recorded");
-  setText("latest-explain",latest?(latest.status==="completed"?"Indexed research complete. This is editorial evidence, not proven microstock sales.":latest.status==="running"?"Research is processing. Refresh to check results.":"This cycle needs attention: "+(latest.error_code||"unknown reason")):"No microstock research run yet. You can initiate one with the button below.");
+  setText("latest-explain",latest?(latest.status==="completed"?"Broad public-web research complete. Findings are cited signals, not proven microstock sales.":latest.status==="running"?"Research is processing. Refresh to check results.":"This cycle needs attention: "+(latest.error_code||"unknown reason")):"No deep web research run yet. You can initiate one with the button below.");
   setText("last-updated",latest&&latest.completed_at?"Completed: "+new Date(latest.completed_at).toLocaleString():"No completed run");
   setText("ai-summary",latest&&latest.report&&latest.report.ai_interpretation_unverified?latest.report.ai_interpretation_unverified:"No successful AI interpretation recorded yet.");
   var aiDiag=latest&&latest.report&&latest.report.ai_diagnostics;
@@ -189,7 +193,7 @@ function render(){
     "; reasoning present: "+(aiDiag.reasoning_present==null?"unknown":aiDiag.reasoning_present?"yes":"no")+
     "; HTTP status: "+(aiDiag.http_status||"not recorded"):"No diagnostic metadata available.");
   var diag=latest&&latest.report&&latest.report.source_diagnostics;
-  setText("source-status",diag?"Indexed research: "+diag.indexed_search+"; direct Shutterstock still unavailable":"Source checks not yet available.");
+  setText("source-status",diag?"Broad web research: "+diag.indexed_search+"; direct Shutterstock still unavailable":"Source checks not yet available.");
 
   $("trigger").disabled=!r.manual_run_available;
   $("trigger").textContent=r.manual_run_available?"Run research / retry failed cycle":
@@ -208,8 +212,10 @@ function render(){
   var rejection=report&&report.search_rejection_reasons?report.search_rejection_reasons:{};
   var rejections=Object.entries(rejection).filter(function(item){return Number(item[1])>0})
     .map(function(item){return item[0].replace(/_/g," ")+": "+item[1]});
-  setText("quality-details",rejections.length?"Filter decisions — "+rejections.join("; "):
-    "No rejected search results recorded. This is not evidence of customer sales.");
+  var coverage=report&&report.research_coverage;
+  var coverageText=coverage?"Coverage: "+coverage.distinct_hosts+" hosts, "+coverage.departments+" departments, "+coverage.evidence_types+" evidence types. ":"";
+  setText("quality-details",coverageText+(rejections.length?"Filter decisions — "+rejections.join("; "):
+    "No rejected search results recorded. This is not evidence of customer sales."));
   var editorial=$("editorial-briefs-table");editorial.replaceChildren();
   if(!sources.length){var er=document.createElement("tr");var ec=cell(er,"No current relevant stock contributor / demand guidance collected.");ec.colSpan=4;editorial.appendChild(er)}
   sources.forEach(function(item){
@@ -217,20 +223,31 @@ function render(){
     cell(row,String(item.category||"Editorial").replace(/_/g," "));
     var titleCell=document.createElement("td");titleCell.textContent=item.title;row.appendChild(titleCell);
     var c=document.createElement("td");
-    if(item.url && /^https:\/\/([a-z0-9-]+\.)*(adobe|shutterstock)\.com\//i.test(item.url)){
+    if(item.url && /^https:\/\/[a-z0-9.-]+\//i.test(item.url)){
       var a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="View original";c.appendChild(a);
     }else{c.textContent="Unavailable"}
     row.appendChild(c);editorial.appendChild(row);
   });
   var opportunityTable=$("opportunities-table");opportunityTable.replaceChildren();
-  if(!opportunities.length){var or=document.createElement("tr");var oc=cell(or,"No evidence-complete opportunities. Research must close the documented gaps before production.");oc.colSpan=6;opportunityTable.appendChild(or)}
+  if(!opportunities.length){var or=document.createElement("tr");var oc=cell(or,"No evidence-linked opportunity briefs were accepted. Research must close the documented gaps before production.");oc.colSpan=7;opportunityTable.appendChild(or)}
   opportunities.forEach(function(item){var row=document.createElement("tr");
-    cell(row,item.title);cell(row,item.target_buyer+" — "+item.commercial_use_case);
+    cell(row,item.title+(item.why_now?" — "+item.why_now:""));cell(row,item.target_buyer+" — "+item.commercial_use_case);
+    cell(row,(item.deliverables||[]).join("; ")+(item.differentiation?". Differentiate with: "+item.differentiation:""));
     cell(row,(item.evidence_claims||[]).map(function(claim){return claim.claim+" ["+(claim.evidence_ids||[]).join(", ")+"]"}).join("; ")||"None recorded");
     cell(row,item.score_100==null?"Research required":item.score_100+" / 100");
     cell(row,String(item.decision||"research_required").replace(/_/g," "));
     cell(row,(item.missing_evidence_factors||[]).join(", ").replace(/_/g," ")||"None recorded");
     opportunityTable.appendChild(row)});
+  var findingsTable=$("findings-table");findingsTable.replaceChildren();
+  var findings=report&&Array.isArray(report.research_findings)?report.research_findings:[];
+  if(!findings.length){var fr=document.createElement("tr");var fc=cell(fr,"No structured findings recorded.");fc.colSpan=4;findingsTable.appendChild(fr)}
+  findings.forEach(function(item){var row=document.createElement("tr");cell(row,item.title+" ("+item.confidence+")");
+    cell(row,item.finding);cell(row,item.implication_for_stock);cell(row,(item.evidence_ids||[]).join(", "));findingsTable.appendChild(row)});
+  var occasionsTable=$("occasions-table");occasionsTable.replaceChildren();
+  var occasions=report&&Array.isArray(report.upcoming_occasions)?report.upcoming_occasions:[];
+  if(!occasions.length){var rr0=document.createElement("tr");var rc0=cell(rr0,"No source-linked occasions recorded.");rc0.colSpan=4;occasionsTable.appendChild(rr0)}
+  occasions.forEach(function(item){var row=document.createElement("tr");cell(row,item.name);cell(row,(item.date||"Date unknown")+" ("+item.date_status+") — "+(item.region||"Region not specified"));
+    cell(row,item.designer_need);cell(row,(item.publishing_window||"Window not established")+" ["+(item.evidence_ids||[]).join(", ")+"]");occasionsTable.appendChild(row)});
   var departmentTable=$("research-departments-table");departmentTable.replaceChildren();
   var researchDepartments=report&&Array.isArray(report.research_departments)?report.research_departments:[];
   if(!researchDepartments.length){var dr=document.createElement("tr");var dc=cell(dr,"No department assessment recorded.");dc.colSpan=4;departmentTable.appendChild(dr)}
@@ -256,7 +273,7 @@ function render(){
   if(!sources.length){var rr=document.createElement("tr");cell(rr,"No indexed sources recorded.");list.appendChild(rr)}
   sources.forEach(function(item){
     var row=document.createElement("tr");cell(row,item.topic);
-    var c=document.createElement("td");if(typeof item.url==="string" && /^https:\/\/([a-z0-9-]+\.)*(adobe|shutterstock)\.com\//i.test(item.url)){
+    var c=document.createElement("td");if(typeof item.url==="string" && /^https:\/\/[a-z0-9.-]+\//i.test(item.url)){
       var a=document.createElement("a");a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.title;c.appendChild(a);
     }else{c.textContent=item.title}row.appendChild(c);cell(row,item.published_at||"—");list.appendChild(row);
   });

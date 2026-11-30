@@ -105,6 +105,16 @@ test('production candidate gate rejects a claimed score without all independent 
   assert.equal(productionCandidate(inflated).score_100,80);
   assert.equal(productionCandidate(research).id,'OPP-TEST-01');
 });
+test('production candidate can validate evidence from the expanded 24-source ledger',()=>{
+  const expanded=structuredClone(research);
+  expanded.source_documents=Array.from({length:24},(_,index)=>({id:'S'+(index+1),title:'Source '+(index+1)}));
+  expanded.evidence_ledger=Array.from({length:24},(_,index)=>({id:'S'+(index+1),evidence_type:'portfolio_performance'}));
+  const candidate=expanded.production_recommendations[0];
+  candidate.evidence_claims=[{claim:'Synthetic final-source fixture',evidence_ids:['S24']}];
+  candidate.factor_assessments=Object.fromEntries(Object.keys(completeFactorAssessments)
+    .map(key=>[key,{rating:4,evidence_ids:['S24']}]));
+  assert.deepEqual(productionCandidate(expanded).source_ids,['S24']);
+});
 test('successful pilot persists original before image-grounded metadata and holds low resolution',async()=>{
   const e=context(),result=await runProductionTick(e,{now:NOW});
   assert.equal(result.status,'needs_resolution');assert.equal(result.width,1024);

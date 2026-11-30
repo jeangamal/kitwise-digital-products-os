@@ -1,4 +1,6 @@
-# Kitwise Indexed Microstock Intelligence v0.5
+# Kitwise public-web research connector
+
+> Historical setup note updated for Deep Web Research v2.1. The production Worker still runs the narrower v0.6 implementation until PR #16 is reviewed, merged and manually deployed.
 
 ## Root cause (November 2, 2026)
 
@@ -7,13 +9,13 @@ The first Shutterstock microstock collector returned **HTTP 403** for both the p
 ## Replacement architecture
 
 - Keep **Cloudflare Workers + D1 + Workers AI + private Chairman Dashboard**.
-- Use an **authorized web-search API**, Tavily, to retrieve snippets and original links to publicly indexed material published by Shutterstock and Adobe Stock.
-- Tavily runs at most **four basic searches per scheduled day**. A single failed-run retry may double that to eight for a day. No paid tier is required to begin. Tavily offers a free 1,000-credit monthly plan without a credit card as of November 2026; usage and availability can change.
+- Use the existing **authorized web-search API**, Tavily, to retrieve snippets and original links from the public web. The Worker never fetches search-result pages directly or bypasses access controls.
+- v2.1 runs at most **eight basic searches per successful scheduled cycle**. A single permitted retry after `needs_attention` may repeat them. Tavily advertises a free 1,000-credit monthly Researcher plan with a hard limit when pay-as-you-go is disabled, but the actual connected account billing state was not exposed to this audit and must be verified by the owner before release.
 - No authenticated Shutterstock contributor pages, restricted content, private sales information, or inaccessible pages are fetched.
-- Use search-engine snippets only as qualitative **public editorial evidence**. Do not interpret Tavily relevance as buyer demand, actual stock sales, or exact competing listings.
-- The AI model remains `@cf/zai-org/glm-4.7-flash` on the Cloudflare Workers AI binding. It generates evidence-linked microstock production hypotheses from the indexed findings and the upcoming buying-season calendar.
+- Use search-engine snippets only as qualitative **public evidence**. Do not interpret Tavily relevance as buyer demand, actual stock sales, or exact competing listings.
+- The AI model remains `@cf/zai-org/glm-4.7-flash` on the existing Cloudflare Workers AI binding for the first v2.1 acceptance batch. It receives a diversified evidence ledger and produces detailed evidence-linked creation briefs with thinking disabled and JSON output enforced.
 - If no indexed public marketplace evidence is found, the model is **not** asked to invent product opportunities. The dashboard explains which connection is missing.
-- Existing v0.3/v0.4 blocked-source run history and earlier pilot data remain preserved; v0.5 uses separate `indexed_research_runs` and `indexed_research_sources` tables to start a fresh cycle without today's old failed run blocking it.
+- Existing claims, source rows and earlier pilot data remain preserved. Do not reset a claim to force a research test.
 
 ## One-time setup (Chairman)
 

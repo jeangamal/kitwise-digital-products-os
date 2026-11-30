@@ -1,6 +1,19 @@
-# Deep Research Agent v2 — recovery audit and first evidence-gate milestone
+# Deep Research Agent v2 — recovery audit and v2.1 continuation
 
-Date: 2026-11-30 UTC. This document contains allowlisted technical aggregates and public-source conclusions only. It does not contain private report bodies, source excerpts, prompts, reasoning, credentials, assets or financial records.
+Dates: 2026-11-30 to 2026-12-01 UTC. This document contains allowlisted technical aggregates and public-source conclusions only. It does not contain private report bodies, source excerpts, prompts, reasoning, credentials, assets or financial records.
+
+## December 1 root-cause correction on PR #16
+
+The quality complaint was verified. The main defect was the research architecture, not demonstrated model incapability:
+
+- only four searches were made and every search was restricted to Adobe/Shutterstock;
+- at most 12 short excerpts reached a single 1,250-token synthesis;
+- 126 retained historical source rows represented only seven distinct URLs;
+- the report schema emphasized guarded hypotheses, not detailed findings, upcoming occasions, designer jobs and production-ready test briefs.
+
+The PR now contains Deep Web Research v2.1. It searches eight public-web departments, retains at most 24 diversified/sanitized sources, requires at least eight documents/four hosts/four departments before AI synthesis, and raises the bounded final-output budget to 3,200 tokens. Reports expose detailed grounded findings, upcoming occasions and up to five briefs with 6–14 deliverables. The factor/evidence production gate remains unchanged and fail-closed.
+
+No replacement model, paid service, database reset, new Worker or production deployment was introduced. The existing `17 7 * * *` cron already runs at 09:17 Cairo in winter. See `DEEP_RESEARCH_ARCHITECTURE_DECISION.md` for the model/harness decision.
 
 ## Verified live research state
 

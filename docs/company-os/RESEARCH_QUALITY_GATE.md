@@ -1,4 +1,29 @@
-# Kitwise Microstock Research Quality Gate v0.6
+# Kitwise Deep Web Research Quality Gate v2.1
+
+## Current v2.1 gate
+
+The November 30 recovery audit proved that v0.6 was too narrow for commercial discovery: four searches were restricted to Adobe and Shutterstock, the final synthesis was limited to 1,250 completion tokens, and 126 retained rows represented only seven distinct URLs. The model was being asked to infer broad opportunities from a repetitive marketplace-editorial corpus.
+
+The review implementation now performs eight **basic** Tavily searches across:
+
+1. official occasion calendars and dates;
+2. designer and marketing-team workflows;
+3. retail/ecommerce campaign deliverables;
+4. current commercial visual trends;
+5. disclosed search, survey and social-platform trend signals;
+6. first-party stock contributor guidance;
+7. culturally specific MENA/Ramadan/Eid campaign needs; and
+8. evergreen reusable commercial design assets.
+
+There is no domain allowlist. Returned pages are still untrusted data: only public HTTPS URLs are retained, tracking parameters are removed, private/local hosts and IP literals are rejected, thin/promotional/catalog results are filtered, and no returned page is fetched directly by the Worker. At most five results are considered per query, two documents are retained per host, and 24 documents reach synthesis.
+
+AI synthesis is skipped unless at least eight retained documents cover four distinct hosts and four research departments. A completed report contains source-linked findings, upcoming occasions, and up to five concrete opportunity briefs with buyer, use case, why-now, 6–14 deliverables, differentiation, production notes, keywords and a 1–3 image test recommendation. This detail is planning help, not proof of sales.
+
+The same evidence contract remains fail-closed. Search relevance and public articles may support workflow, campaign, trend or platform-guidance observations. They cannot establish marketplace supply gaps, downloads, revenue, visual differentiation, production feasibility or acceptance probability. Those fields remain unknown; incomplete opportunities have a null score, `research_required`, and cannot enter production.
+
+The existing daily claim/retry rules and private diagnostics remain unchanged. Eight basic searches are attempted in a successful cycle; a permitted retry after `needs_attention` can repeat them. Provider quota or account-billing status must never be inferred from repository configuration.
+
+## Historical v0.6 gate
 
 ## Why the November 2 v0.5 report is not commercially actionable
 

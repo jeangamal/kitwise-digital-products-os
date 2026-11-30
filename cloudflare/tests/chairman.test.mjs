@@ -116,6 +116,9 @@ test("authenticated research department exposes null scores and allowlisted evid
       limitations:["listing_counts_are_not_sales"],private_note:"PRIVATE"}],
     opportunities:[{id:"OPP-20261130-01",title:"Utility component hypothesis",target_marketplace:"adobe",
       target_buyer:"Commercial layout designers",commercial_use_case:"Reusable composition component",
+      why_now:"Campaign teams need reusable multi-format components.",
+      deliverables:["isolated object","wide banner","vertical story","square social","copy-space variant","transparent component"],
+      differentiation:"Coherent modular family instead of one finished composition.",
       evidence_claims:[{claim:"Adobe requests reusable creative components",evidence_ids:["S1"],private_note:"PRIVATE"}],
       score_100:null,decision:"research_required",production_eligible:false,
       missing_evidence_factors:["buyer_demand","supply_competition_gap"],private_note:"PRIVATE"}]
@@ -130,8 +133,9 @@ test("authenticated research department exposes null scores and allowlisted evid
   }]);
   assert.doesNotMatch(JSON.stringify(body),/PRIVATE|secret_excerpt|private_note/);
   const elements=await dashboardFor([deep]);
-  assert.match(elements.get("opportunities-table").children[0].children[2].textContent,/Adobe requests reusable creative components \[S1\]/);
-  assert.match(elements.get("opportunities-table").children[0].children[3].textContent,/Research required/);
+  assert.match(elements.get("opportunities-table").children[0].children[2].textContent,/isolated object/);
+  assert.match(elements.get("opportunities-table").children[0].children[3].textContent,/Adobe requests reusable creative components \[S1\]/);
+  assert.match(elements.get("opportunities-table").children[0].children[4].textContent,/Research required/);
 });
 
 test("dashboard shows waiting state when no runs exist", async () => {
