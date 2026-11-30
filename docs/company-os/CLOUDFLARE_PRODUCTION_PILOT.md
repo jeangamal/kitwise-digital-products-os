@@ -70,3 +70,9 @@ This pilot is not a promise to consume every free credit or make every image sal
 
 
 Latest observed result: the stricter native contract completed a second run at 02:15 UTC with an unbranded origami crane, 2048×2048 output and 20 draft keywords. It was retrieved and visually inspected, but remains held for quality/rights/category review. Three unresolved previews now pause further generation even though free credits may remain. The latest code/diagnostics revision is 64467b8…, deployed as version 7c980cd7-4c3f-4aa2-89b4-7ab268f9722c. The revised HTTP test also tried the legitimate authenticated overview and still received edge 403. See the current snapshot in PROJECT_STATUS.md for the exact blockers and next work.
+
+## Recovery continuation — review gate (not deployed)
+
+The November 30 recovery branch adds an additive, append-only Chairman review ledger and protected dashboard controls. It does not change or delete a production job or KV object. Rejection retains the asset and a fixed reason; approval is restricted to an existing Adobe candidate that already has clear automated visual/resolution evidence and additionally requires explicit final-pixel quality, rights/releases, numeric Adobe category and generative-AI-disclosure confirmations. The resulting sidecar can say `approved_for_transfer` while still saying `not_transferred` and `not_submitted`.
+
+This review mechanism is local review-branch code until separately approved, migrated and deployed. It does not resolve any live preview automatically, connect the uploader, set credentials, transfer a file or authorize publication. See PROJECT_STATUS.md for the fresh live audit and verification evidence.

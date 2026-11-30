@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.mjs';
 import {productionReadiness,productionOverview,runProductionTick,nextReset,validateBrief,validateCaption,
-  decodeGeneratedImage,jpegDimensions,classifyProductionError,upscaleImage,DAILY_RESERVATION,JOB_RESERVATION} from '../src/production.mjs';
+  decodeGeneratedImage,jpegDimensions,classifyProductionError,upscaleImage,validateProductionReview,
+  recordProductionReview,DAILY_RESERVATION,JOB_RESERVATION} from '../src/production.mjs';
 const NOW=()=>new Date('2026-11-16T08:00:00Z');
 // Synthetic JPEG header used only for control-flow and dimension checks, not a quality test.
 function header(w=1024,h=1024){return Uint8Array.from([255,216,255,192,0,11,8,h>>8,h&255,w>>8,w&255,1,1,17,0,255,217])}
@@ -19,7 +20,7 @@ class Store {
   statement(sql,args){
     return {first:async()=>{
       if(sql.includes('FROM curated_research_runs'))return this.research?{day:args[0],report_json:JSON.stringify(this.research)}:null;
-      if(sql.includes("WHERE status IN ('needs_resolution','needs_review')"))return {count:this.pending};
+      if(sql.includes("FROM production_jobs WHERE")&&sql.includes("'needs_resolution','needs_review'"))return {count:this.pending};
       if(sql.includes("WHERE status IN ('running','uncertain')"))return {count:[...this.jobs.values()].filter(j=>['running','uncertain'].includes(j.status)).length};
       if(sql.includes('SUM(bytes'))return {count:0,total:0};
       if(sql.includes('FROM production_days'))return this.days.get(args[0])||null;
@@ -65,6 +66,20 @@ function context(){
   return {DB:new Store(),WORKERS_PLAN:'free',PRODUCTION_ENABLED:'true',ASSET_STORAGE_FREE_CONFIRMED:'true',VISION_MODEL_VERIFIED:'true',
     calls,stored,ASSETS:{put:async(k,v)=>stored.set(k,v),head:async k=>stored.has(k)?{size:stored.get(k).length}:null},
     AI:{run:async(model,input)=>{calls.push({model,input});return model.includes('glm')?{response:JSON.stringify(brief)}:model.includes('flux')?{image:b64(header())}:{response:JSON.stringify(caption)}}}};
+}
+class ReviewStore {
+  constructor(job){this.job=job;this.review=null;}
+  prepare(sql){return {bind:(...args)=>({
+    first:async()=>sql.includes('FROM production_review_events')?this.review:
+      sql.includes('FROM production_jobs')&&this.job?.id===args[0]?this.job:null,
+    run:async()=>{
+      if(!sql.startsWith('INSERT INTO production_review_events'))throw Error('Unexpected review SQL '+sql);
+      if(this.review)throw Error('UNIQUE');
+      this.review={id:args[0],job_id:args[1],decision:args[2],target:args[3],category:args[4],
+        reason_code:args[5],created_at:args[6],quality_confirmed:args[7],rights_confirmed:args[8],
+        ai_disclosure_confirmed:args[9]};return {meta:{changes:1}};
+    }
+  })};}
 }
 
 test('missing storage, plan or license blocks all model calls before generation',async()=>{
@@ -225,6 +240,57 @@ test('metadata sidecar remains authenticated, private and explicitly ineligible 
   assert.match(response.headers.get('content-disposition'),/\.jpg\.json/);
   const body=await response.json();assert.equal(body._kitwise.transfer_eligible,false);
   assert.equal(body.ai_generated,true);assert.deepEqual(body.targets,['adobe']);
+});
+
+test('Chairman review is append-only and approvals require complete human confirmations plus passing evidence',async()=>{
+  const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',metadata={...caption,filename:id+'.jpg',ai_generated:true,targets:['adobe'],categories:{}};
+  const job={id,status:'needs_review',object_key:'private.jpg',width:1024,height:1024,final_width:2048,final_height:2048,
+    metadata_json:JSON.stringify(metadata),qa_json:JSON.stringify({visual_pass:true,resolution_ok:true,issues:[]})};
+  const db=new ReviewStore(job),env={DB:db},payload={decision:'approved_for_transfer',target:'adobe',category:8,
+    quality_confirmed:true,rights_confirmed:true,ai_disclosure_confirmed:true};
+  const result=await recordProductionReview(env,id,payload,new Date('2026-11-30T10:00:00Z'));
+  assert.equal(result.status,'recorded');assert.equal(result.review.transfer_eligible,true);
+  assert.equal(result.review.category,8);assert.equal(job.status,'needs_review');
+  const repeated=await recordProductionReview(env,id,{decision:'rejected',reason_code:'duplicate_or_unneeded'});
+  assert.equal(repeated.status,'already_recorded');assert.equal(repeated.review.decision,'approved_for_transfer');
+  assert.throws(()=>validateProductionReview({...payload,rights_confirmed:false}),/review_invalid/);
+  const failed=new ReviewStore({...job,qa_json:JSON.stringify({visual_pass:false,resolution_ok:true,issues:['text_present']})});
+  await assert.rejects(()=>recordProductionReview({DB:failed},id,payload),/review_evidence_invalid/);
+});
+
+test('rejection resolves an unusable preview without deleting its job or private asset',async()=>{
+  const id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  const job={id,status:'needs_resolution',object_key:'retained.jpg',width:1024,height:1024,metadata_json:null,qa_json:null};
+  const db=new ReviewStore(job);
+  const result=await recordProductionReview({DB:db},id,{decision:'rejected',reason_code:'resolution_insufficient'},new Date('2026-11-30T11:00:00Z'));
+  assert.equal(result.review.transfer_eligible,false);assert.equal(result.review.reason_code,'resolution_insufficient');
+  assert.equal(job.object_key,'retained.jpg');assert.equal(job.status,'needs_resolution');
+});
+
+test('review API keeps Chairman authentication and same-origin protections',async()=>{
+  const key='a'.repeat(64),id='dddddddd-dddd-dddd-dddd-dddddddddddd';
+  const makeEnv=()=>({CHAIRMAN_DASHBOARD_KEY:key,DB:new ReviewStore({id,status:'needs_resolution',object_key:'retained.jpg'})});
+  const url='https://kitwise.test/api/production/assets/'+id+'/review',body=JSON.stringify({decision:'rejected',reason_code:'quality_not_sufficient'});
+  assert.equal((await worker.fetch(new Request(url,{method:'POST',body}),makeEnv())).status,401);
+  assert.equal((await worker.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,origin:'https://wrong.test'},body}),makeEnv())).status,403);
+  const oversized=JSON.stringify({decision:'rejected',reason_code:'quality_not_sufficient',padding:'x'.repeat(3000)});
+  assert.equal((await worker.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:oversized}),makeEnv())).status,413);
+  const response=await worker.fetch(new Request(url,{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body}),makeEnv());
+  assert.equal(response.status,200);assert.equal((await response.json()).review.decision,'rejected');
+});
+
+test('approved metadata sidecar carries the reviewed Adobe category but remains untransferred and unsubmitted',async()=>{
+  const key='a'.repeat(64),id='cccccccc-cccc-cccc-cccc-cccccccccccc';
+  const env={CHAIRMAN_DASHBOARD_KEY:key,DB:{prepare:()=>({bind:()=>({first:async()=>({
+    metadata_json:JSON.stringify({...caption,filename:id+'.jpg',ai_generated:true,targets:['adobe'],categories:{}}),
+    qa_json:JSON.stringify({resolution_ok:true,visual_pass:true,issues:[]}),status:'needs_review',
+    review_decision:'approved_for_transfer',review_target:'adobe',review_category:8,
+    review_reason_code:'approved_after_manual_review',reviewed_at:'2026-11-30T10:00:00.000Z'
+  })})})}};
+  const response=await worker.fetch(new Request('https://kitwise.test/api/production/assets/'+id+'/metadata',{headers:{authorization:'Bearer '+key}}),env);
+  const body=await response.json();assert.equal(response.status,200);
+  assert.deepEqual(body.categories,{adobe:'8'});assert.equal(body._kitwise.transfer_eligible,true);
+  assert.equal(body._kitwise.transfer_status,'not_transferred');assert.equal(body._kitwise.submission_status,'not_submitted');
 });
 
 test('unrequested text overrides a model pass, including correctly spelled decorative lettering',()=>{
