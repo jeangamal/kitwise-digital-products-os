@@ -2,6 +2,8 @@
  * Authenticated Chairman dashboard routes. No data is returned without a
  * 256-bit user-generated key held only in Worker Secrets.
  */
+import {OPPORTUNITY_WEIGHTS} from "./research-intelligence.mjs";
+import {publicResearchUrl} from "./indexed-research.mjs";
 export const CHAIRMAN_KEY_NAME = "CHAIRMAN_DASHBOARD_KEY";
 const HEX_256 = /^[a-f\d]{64}$/i;
 
@@ -43,7 +45,8 @@ export async function authorizeChairman(request, env) {
 function validatedAiDiagnostics(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const outcomes = ["ok", "not_attempted", "ai_empty_response", "ai_output_truncated",
-    "ai_auth_error", "ai_quota_or_rate_limit", "ai_provider_unavailable", "ai_unavailable"];
+    "research_synthesis_invalid", "ai_auth_error", "ai_quota_or_rate_limit",
+    "ai_provider_unavailable", "ai_unavailable"];
   if (!outcomes.includes(value.outcome)) return null;
   return {
     outcome: value.outcome,
@@ -54,6 +57,10 @@ function validatedAiDiagnostics(value) {
     http_status: Number.isInteger(value.http_status) && value.http_status >= 400 && value.http_status <= 599
       ? value.http_status : null
   };
+}
+
+function publicEvidenceUrl(value){
+  return publicResearchUrl(value);
 }
 
 function validatedReport(raw) {
@@ -81,6 +88,66 @@ function validatedReport(raw) {
       suggested_upload_by:String(row.suggested_upload_by||"").slice(0,16),
       production_status:String(row.production_status||"").slice(0,60)
     })): [];
+    const evidenceLedger=(Array.isArray(parsed.evidence_ledger)?parsed.evidence_ledger:[]).slice(0,24).map(item=>({
+      id:String(item?.id||"").slice(0,12),source:String(item?.source||"").slice(0,80),
+      source_url:publicEvidenceUrl(item?.source_url),retrieved_at:String(item?.retrieved_at||"").slice(0,40),
+      publication_date:typeof item?.publication_date==="string"?item.publication_date.slice(0,16):null,
+      title:String(item?.title||"").slice(0,220),evidence_type:String(item?.evidence_type||"unknown").slice(0,80),
+      confidence:["low","medium","high"].includes(item?.confidence)?item.confidence:"unknown",
+      limitations:Array.isArray(item?.limitations)?item.limitations.map(String).slice(0,8).map(v=>v.slice(0,160)):[]
+    })).filter(item=>/^S\d{1,2}$/.test(item.id));
+    const evidenceIds=new Set(evidenceLedger.map(item=>item.id));
+    const researchDepartments=Array.isArray(parsed.research_departments)?parsed.research_departments.slice(0,8).map(item=>({
+      id:String(item?.id||"").slice(0,60),state:String(item?.state||"unknown").slice(0,60),
+      evidence_ids:Array.isArray(item?.evidence_ids)?item.evidence_ids.map(String).filter(id=>evidenceIds.has(id)).slice(0,12):[],
+      limitations:Array.isArray(item?.limitations)?item.limitations.map(String).slice(0,8).map(v=>v.slice(0,160)):[]
+    })):[];
+    const sourceRegistry=Array.isArray(parsed.source_registry)?parsed.source_registry.slice(0,12).map(item=>({
+      id:String(item?.id||"").slice(0,80),name:String(item?.name||"").slice(0,140),
+      access_method:String(item?.access_method||"unknown").slice(0,80),status:String(item?.status||"unknown").slice(0,80),
+      reliability:String(item?.reliability||"unknown").slice(0,100),cost_status:String(item?.cost_status||"unknown").slice(0,100),
+      availability:String(item?.availability||"unknown").slice(0,100),
+      limitations:Array.isArray(item?.limitations)?item.limitations.map(String).slice(0,8).map(v=>v.slice(0,160)):[]
+    })):[];
+    const opportunities=Array.isArray(parsed.opportunities)?parsed.opportunities.slice(0,8).map(item=>({
+      id:String(item?.id||"").slice(0,40),title:String(item?.title||"").slice(0,140),
+      target_marketplace:item?.target_marketplace==="adobe"?"adobe":"unknown",
+      target_buyer:String(item?.target_buyer||"").slice(0,180),
+      commercial_use_case:String(item?.commercial_use_case||"").slice(0,300),
+      market_gap_hypothesis:String(item?.market_gap_hypothesis||"").slice(0,360),
+      recommended_asset_type:String(item?.recommended_asset_type||"").slice(0,120),
+      creative_concept:String(item?.creative_concept||"").slice(0,500),
+      occasion:String(item?.occasion||"").slice(0,100),why_now:String(item?.why_now||"").slice(0,420),
+      deliverables:Array.isArray(item?.deliverables)?item.deliverables.map(String).slice(0,14).map(v=>v.slice(0,120)):[],
+      differentiation:String(item?.differentiation||"").slice(0,420),
+      production_notes:String(item?.production_notes||"").slice(0,420),
+      visual_direction:String(item?.visual_direction||"").slice(0,420),
+      seasonal_publishing_deadline:typeof item?.seasonal_publishing_deadline==="string"?item.seasonal_publishing_deadline.slice(0,16):null,
+      suggested_keywords:Array.isArray(item?.suggested_keywords)?item.suggested_keywords.map(String).slice(0,16).map(v=>v.slice(0,60)):[],
+      score_100:typeof item?.score_100==="number"?item.score_100:null,
+      decision:String(item?.decision||"research_required").slice(0,40),
+      production_eligible:item?.production_eligible===true,
+      evidence_claims:Array.isArray(item?.evidence_claims)?item.evidence_claims.slice(0,8).map(claim=>({
+        claim:String(claim?.claim||"").slice(0,320),
+        evidence_ids:Array.isArray(claim?.evidence_ids)?claim.evidence_ids.map(String).filter(id=>evidenceIds.has(id)).slice(0,6):[],
+        claim_type:"ai_interpretation"
+      })).filter(claim=>claim.claim&&claim.evidence_ids.length):[],
+      missing_evidence_factors:Array.isArray(item?.missing_evidence_factors)?item.missing_evidence_factors.map(String).slice(0,8):[],
+      limitations:Array.isArray(item?.limitations)?item.limitations.map(String).slice(0,10).map(v=>v.slice(0,180)):[]
+    })).filter(item=>item.id&&item.title):[];
+    const researchFindings=(Array.isArray(parsed.research_findings)?parsed.research_findings:[]).slice(0,12).map(item=>({
+      title:String(item?.title||"").slice(0,140),finding:String(item?.finding||"").slice(0,520),
+      implication_for_stock:String(item?.implication_for_stock||"").slice(0,420),
+      evidence_ids:Array.isArray(item?.evidence_ids)?item.evidence_ids.map(String).filter(id=>evidenceIds.has(id)).slice(0,8):[],
+      confidence:["low","medium","high"].includes(item?.confidence)?item.confidence:"low"
+    })).filter(item=>item.title&&item.finding&&item.evidence_ids.length);
+    const upcomingOccasions=(Array.isArray(parsed.upcoming_occasions)?parsed.upcoming_occasions:[]).slice(0,12).map(item=>({
+      name:String(item?.name||"").slice(0,100),date:typeof item?.date==="string"?item.date.slice(0,16):null,
+      date_status:["verified","tentative","unknown"].includes(item?.date_status)?item.date_status:"unknown",
+      region:String(item?.region||"").slice(0,100),designer_need:String(item?.designer_need||"").slice(0,420),
+      publishing_window:String(item?.publishing_window||"").slice(0,180),
+      evidence_ids:Array.isArray(item?.evidence_ids)?item.evidence_ids.map(String).filter(id=>evidenceIds.has(id)).slice(0,8):[]
+    })).filter(item=>item.name&&item.designer_need&&item.evidence_ids.length);
     return {
       generated_at:parsed.generated_at||null,version:parsed.version||"unknown",
       provenance:parsed.provenance||null,
@@ -90,6 +157,13 @@ function validatedReport(raw) {
       source_diagnostics:parsed.source_diagnostics && typeof parsed.source_diagnostics==="object"
         ? { indexed_search:String(parsed.source_diagnostics.indexed_search||"unknown").slice(0,80),
             direct_shutterstock:String(parsed.source_diagnostics.direct_shutterstock||"disabled").slice(0,80)} : null,
+      research_coverage:parsed.research_coverage&&typeof parsed.research_coverage==="object"?{
+        documents:Number(parsed.research_coverage.documents)||0,
+        distinct_hosts:Number(parsed.research_coverage.distinct_hosts)||0,
+        departments:Number(parsed.research_coverage.departments)||0,
+        evidence_types:Number(parsed.research_coverage.evidence_types)||0,
+        deep_research_ready:parsed.research_coverage.deep_research_ready===true
+      }:null,
       indexed_source_count:Number(parsed.indexed_source_count)||0,
       search_rejected_count:Number(parsed.search_rejected_count)||0,
       research_quality_gate:String(parsed.research_quality_gate||"unknown").slice(0,90),
@@ -97,9 +171,11 @@ function validatedReport(raw) {
         ? Object.fromEntries(Object.entries(parsed.search_rejection_reasons)
             .filter(([key,value])=>/^[a-z_]{4,64}$/.test(key)&&Number.isSafeInteger(value)&&value>=0)
             .slice(0,12)):{},
-      source_documents:Array.isArray(parsed.source_documents)?parsed.source_documents.slice(0,20).map(d=>({
-        url:String(d.url||"").slice(0,500),title:String(d.title||"").slice(0,220),
+      source_documents:Array.isArray(parsed.source_documents)?parsed.source_documents.slice(0,24).map(d=>({
+        url:publicEvidenceUrl(d.url),title:String(d.title||"").slice(0,220),
         category:String(d.category||"unknown").slice(0,80),
+        department:String(d.department||"unknown").slice(0,80),source_tier:String(d.source_tier||"unknown").slice(0,80),
+        research_purpose:String(d.research_purpose||"").slice(0,180),
         quality_score:Number(d.quality_score)||0,
         publication_year:typeof d.publication_year==="number"?d.publication_year:null
       })):[],
@@ -115,6 +191,11 @@ function validatedReport(raw) {
       ai_interpretation_unverified:typeof parsed.ai_interpretation_unverified==="string"
         ? parsed.ai_interpretation_unverified.slice(0,9000):null,
       ai_diagnostics:validatedAiDiagnostics(parsed.ai_diagnostics),
+      opportunity_scoring:{weights:OPPORTUNITY_WEIGHTS,
+        rule:"score_unavailable_until_all_factors_have_compatible_evidence"},
+      evidence_ledger:evidenceLedger,research_departments:researchDepartments,source_registry:sourceRegistry,
+      research_findings:researchFindings,upcoming_occasions:upcomingOccasions,opportunities,
+      production_recommendation_count:opportunities.filter(item=>item.production_eligible).length,
       shortlist,season_calendar:seasons,
       source_url:"https://www.shutterstock.com/trends",
       missing:Array.isArray(parsed.missing)?parsed.missing.slice(0,20).map(String):[],
@@ -146,12 +227,7 @@ export async function chairmanOverview(env) {
     ).bind(latest.day).all();
     const byUrl=new Map((latest?.report?.source_documents||[]).map(item=>[item.url,item]));
     sources=(r.results||[]).map(item=>{
-      let safeUrl=null;
-      try {
-        const u=new URL(String(item.url));
-        if(u.protocol==="https:"&&/(^|\.)((adobe|shutterstock)\.com)$/i.test(u.hostname))
-          safeUrl=u.href;
-      }catch(_){}
+      const safeUrl=publicEvidenceUrl(item.url);
       return {
         topic:String(item.query_id).slice(0,80),
         title:String(item.title).slice(0,220),

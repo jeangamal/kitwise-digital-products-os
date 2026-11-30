@@ -1,84 +1,40 @@
-# Kitwise project status — 2026-11-16
+# Kitwise project status — 2026-12-01
 
-## Current snapshot
+This is the durable cross-session handover. Historical detail is retained in Git history, `DEEP_RESEARCH_V2_AUDIT.md`, and `CLOUDFLARE_PRODUCTION_PILOT.md`.
 
-- **Deployed code:** 64467b8a61e91e571289ddb408fe8c9b4ef4d519 (merged PR #13), Worker version 7c980cd7-4c3f-4aa2-89b4-7ab268f9722c, 100% traffic, deployed November 16 at 02:18:03 UTC. Existing D1/auth/Tavily bindings, private KV and Images preserved. The earlier release records below are historical steps.
-- **Working live:** daily research; two scheduled native generation → private original → 2048×2048 enlargement → actual-image metadata/QA runs; authenticated download/sidecar code is deployed. Private artifacts were retrieved and visually inspected through the account API. The second native run (02:15:13–02:15:29 UTC) produced an unbranded origami-crane candidate with 20 keywords and all explicit visual flags clear; it remains needs_review, not approved or published.
-- **Quality limits:** the first native image's model pass was wrong; unrequested writing and uncertain food identity were caught by inspection and a stricter live recheck. Effective QA is false; prior evidence is retained. Professional stock acceptance and commercially useful differentiation are not established by any model pass. The second brief also named a contributor as buyer; a real paying-customer use case still needs validation.
-- **Current pause:** three unresolved previews (one direct API sample, two native outputs) reach the pilot backlog limit. Cron continues checking, but generation stays paused until those items are resolved. Midnight quota reset does not remove quality/storage/configuration holds. This is not an unrestricted system consuming all free credits each day.
-- **Counters:** 15 research rows / one completed; production has four records (one direct sample, two completed technical candidates held for review, one failed brief with no image). 2,048 local reserved neurons are conservative reservations, not measured Cloudflare usage; two monthly transformation reservations. No paid plan or subscription enabled.
-- **Checks:** 65 tests pass, including actual SQLite concurrency/rollback cases; all CI checks green on reviewed PR #13. The 02:00 brief failure could not be reproduced exactly; preserve its unknown cause. Provider JSON mode was tested live and future response/error metadata is sanitized and explicit.
-- **Access/transfer blockers:** HTTP tests from this workspace and GitHub Actions are denied at the Cloudflare edge with 403, including a legitimate authenticated overview request (run 43791322744). No access control was bypassed. Existing-uploader check 43785061464 found four missing configuration secrets and skipped connections. The new Cloudflare spool is not yet connected to the old Drive-based uploader; private draft sidecars are a handoff, not an upload bridge. No transfer, portal submission, publication or sale occurred.
+## Live production baseline — freshly verified
 
-### Next prioritized work
+- Existing Worker: `kitwise-company-os`; deployed version `7c980cd7-4c3f-4aa2-89b4-7ab268f9722c`; deployed commit `64467b8a61e91e571289ddb408fe8c9b4ef4d519`. No deployment was made by the December 1 research repair.
+- Existing bindings remain AI, D1, `TAVILY_API_KEY`, `CHAIRMAN_DASHBOARD_KEY`, private KV and Images. Secret values were not retrieved or changed.
+- D1 database ID is `014cd248-5c1a-4949-8ce7-2ef688979bfd`. Migrations `0001`–`0006` remain applied. No historical claim, source, asset, quota or receipt row was reset or deleted.
+- Research cron remains `17 7 * * *` UTC (09:17 Cairo in winter). The independent production pulse remains `*/15 * * * *`.
+- November 26–30 research runs completed with 3–4 retained documents. The ledger has 126 rows but only seven distinct URLs, confirming repetitive narrow retrieval. No December 1 claim existed at the read-only audit time shortly after midnight Cairo.
+- Three unresolved previews still hold production at the documented backlog limit. No marketplace transfer, portal submission, approval or sale has been verified. The Drive/uploader bridge and four uploader configuration secrets remain unresolved historical blockers unless a later readiness check proves otherwise.
 
-1. Resolve candidate quality, true customer/use-case and category/rights checks; provide a scoped review-to-transfer eligibility transition while retaining originals and review history.
-2. Connect the Cloudflare asset spool to the existing receipt-preserving secure-transfer executor through a supported authenticated read path. Address the machine HTTP-access blocker or an approved scoped account-API read integration; do not spoof clients or expose assets publicly.
-3. Configure contributor connections and receipt-key recovery securely. Follow docs/SETUP.md; never paste secret values in chat. Until configuration and the bridge are verified, automatic uploading remains incomplete. Preserve exact AI disclosure and keep Shutterstock AI uploads blocked.
-4. Test one eligible small transfer with actual credentials, inspect its receipt and keep portal submission/review/sales as separate states. Only then consider raising the preview backlog/budget limits. A fully Cloudflare-only final-submission workflow is not established; Adobe does not provide a Contributor API.
+## Active review branch
 
-## Working and verified
+- Branch: `codex/deep-research-v2-evidence-gate`.
+- Pull request: #16, **Deep Research Agent v2 evidence gate**.
+- Starting reviewed head: `bc6d3ff55285e9a575a963962236c21a457ae78b`; all three GitHub checks were green before the December 1 continuation.
+- Current implementation: Deep Web Research v2.1 with broad public-web retrieval, source sanitization/diversity, multi-department coverage gate, detailed evidence-linked findings/occasions/creation briefs, and the existing null-score production safety gate.
+- No infrastructure duplication, schema migration, paid provider, new secret or deployment is part of this change.
 
-- Repository main inspected at c5a8f83b81bc338683ff6ec1da5faf3f03179d2a. GitHub repository write access and connected Cloudflare account access verified independently.
-- Existing Worker kitwise-company-os has AI, D1, TAVILY_API_KEY and CHAIRMAN_DASHBOARD_KEY bindings. Secret values were neither retrieved nor changed. Cron is `17 7 * * *` UTC.
-- Read-only D1 inspection confirmed 14 curated runs November 2–15, all needs_attention with ai_unavailable, retaining 3–6 documents each. November 2 recorded attempt 2; the others attempt 1. No historical rows modified.
-- Bounded direct GLM diagnostic calls succeeded. A research-sized request reconstructed from the November 15 report and stored source excerpts (2,667 input tokens) consumed the entire 1,250-token completion budget in reasoning, returned no final content and finish_reason=length. The same request with `chat_template_kwargs: {enable_thinking:false}` returned finish_reason=stop, 2,771 final characters, 651 completion tokens. These are diagnostic API tests, not a completed scheduled production cycle. A preliminary request without excerpts reproduced the same truncation; a tiny OK test succeeded. No Tavily queries were issued by these probes.
-- Repair keeps the model and completion budget, disables thinking, rejects truncated/empty final output, and stores sanitized ai_diagnostics in the existing private report JSON. Provider errors are classified only from structured HTTP status when available; unclassified SDK failures remain ai_unavailable. No raw provider messages or reasoning are persisted.
-- Cloudflare tests: 30 passed, covering successful final output, thinking configuration, truncated and empty results, provider failures/redaction, evidence retention, bounded retry, concurrent duplicate claims and protected dashboard routes.
+## Root cause and model decision
 
-## Incomplete and access gaps
+The shallow reports were caused primarily by four Adobe/Shutterstock-only searches, 12 short excerpts, a 1,250-token final answer and a narrow output schema. The model had no broad evidence from which to produce ChatGPT-style deep research.
 
-- Research repair PR #8 was merged as e212da5783d8122391c20059b41309d72909f708 and deployed with owner approval as Worker version 57a2395b-8577-43aa-a773-cbd9c550e03a. The owner-triggered November 16 cycle has since completed successfully; see production continuation below. Earlier pre-release statements describe historical work.
-- The master instructions were unavailable during the initial repair. **Resolved later in this session:** both complete master instructions and Kitwise_Codex_Handover.md were attached and read. BUSINESS_CONTEXT.md now records the reconciled operating context and source hashes; originals remain session attachments.
-- Browser access to the deployed dashboard has not been verified; unit tests establish local authentication behavior only.
-- Product production, publishing, finance and verified buyer demand remain incomplete. No new commercial validation is claimed. R2/Workflows were not required or enabled for this repair; their prior audit status was not reverified.
-- Uploader and encrypted receipts are outside this repair and unchanged; live marketplace connections remain separately configured/verified.
+Keep Cloudflare GLM 4.7 Flash for the first v2.1 acceptance batch. It is current on the existing Workers AI binding, supports the required structured output, and avoids a new runtime/provider. DeepSeek's available Cloudflare R1 Distill model is deprecated; open-source deep-research repositories still require search plus hosted inference and Python/server runtime, so cloning one would not make execution free inside a Workers Free request. If the v2.1 batch remains weak, benchmark one current free-plan-eligible Cloudflare model against the exact same stored evidence before proposing any switch.
 
-## Next priority
+## Verification state
 
-Complete the owner-authorized free-plan production pilot deployment/test described below, then resolve real image quality/upscaling and marketplace transfer configuration. Do not clear successful daily research claims to test production. Generation, review, transfer, portal submission and sales are separate outcomes. Production cannot be called fully autonomous sales until those integrations and their actual results are verified.
+- Unit fixtures now cover eight query-specific domains, unsafe/thin-result rejection, source diversity, detailed structured output, AI truncation/empty responses, sanitized provider failures, daily retry and concurrent claim protection.
+- Local verification on December 1: 74/74 Cloudflare/Node tests passed. The Python suite ran 38 tests: 37 passed and the expected ExifTool integration test was skipped because ExifTool is installed only in cloud CI. `git diff --check` passed.
+- Live acceptance has not yet run because production still serves the old code. Do not clear a daily claim. After an approved manual deployment, use the existing protected run action if the day is unclaimed, or allow the 09:17 Cairo cron. Preserve the one-initial-plus-one-failed-retry rule.
 
-Additional regression check: Python suite ran 38 tests, 37 passed and one ExifTool integration test skipped because ExifTool is absent locally. Dependencies were installed in an isolated workspace virtual environment after the initial run found requests missing. Uploader source and receipt files remain unchanged.
+## Highest-priority next steps
 
-## Continuation after business handover
-
-- Rechecked GitHub: main remains c5a8f83…, PR #8 is open, and draft PR #7 remains open at 72526d0…. Read its decision module, tests and operating specification without merging it. Historical handover claims remain dated evidence, not fresh production verification.
-- Completed the private diagnostic path: chairmanOverview now returns only allowlisted AI diagnostic fields; the dashboard explains successful, skipped, truncated, empty and provider-failure outcomes. Older reports remain readable with diagnostics unknown. No new schema or authentication mechanism.
-- Corrected queued-trigger guidance and documentation to describe the actual initial-plus-one-failed-retry daily budget. A queued 202 does not establish a new accepted ledger claim.
-- Cloudflare suite now passes **35 tests**, including execution of the shipped dashboard script against authenticated API output, legacy/malformed reports, diagnostic redaction and unauthorized access. Earlier 30-test result describes the initial repair only. No new live inference, Tavily query, D1 mutation, browser login, merge or deployment was performed in this continuation.
-- Added BUSINESS_CONTEXT.md and the release/rollback checklist. Original attachments and private historical details were not published into the public repository.
-- PR #7 adoption blocker: its netProfitPerHour currently counts only build_hours + support_hours; the master requires research, validation, QA, listing, monitoring and maintenance too. Factor references also accept any valid evidence ID rather than checking relevance to the scored dimension. Review these before wiring its outputs into any decision workflow. No actual portfolio inventory, earnings extract or total-time log is available, so commercial validation/profit remain unknown.
-
-After approved live research verification, the next implementation priority is to repair and exercise the offline commercial decision contract with complete total-hour accounting and an authorized private input/export, preserving unknown values and independent publishing/spending approval.
-
-## Production continuation — November 16
-
-- Owner confirmed Workers Free and requested Cloudflare daily free-tier research → generation → upscaling → metadata/SEO → upload automation, plus a system test. This expands the authorized implementation/pilot scope, not spending or legal declarations.
-- Read-only D1 verified the owner-triggered research succeeded: November 16, completed, 3 documents, final answer 1,914 characters, AI outcome ok/stop, no reasoning output. The daily research lock is expected protection, not exhausted AI neurons.
-- Implemented a separate bounded production pilot, D1 quota/job migration 0006, private KV asset spool adapter, optional native Images ESRGAN adapter, image-based metadata/QA and authenticated artifact download. Automatic transfer/submission remain unconnected; records cannot falsely become published.
-- Live separate model probes: FLUX produced a valid 1024×1024 JPEG; direct Gemma vision produced a structured title/description/20 keywords from that image (8.78 reported neurons). Meta vision returned agreement error; no terms or domicile declaration accepted, and the code uses Gemma instead. Full deployed-binding generation/upscale/transfer is not yet established by those separate probes.
-- Production uses conservative local reservations and a three-preview backlog stop, daily reset/cooldowns, monthly transform reservations and capped durable asset capacity. Do not equate local reservation totals with measured global remaining Cloudflare credits.
-- R2 is not enabled; a free-plan KV preview spool is the chosen small-pilot alternative. Images Free plan/support still needs separate confirmation/testing. GitHub Actions secret/variable metadata is inaccessible (403); do not infer actual contributor connection readiness.
-- See CLOUDFLARE_PRODUCTION_PILOT.md for configuration, sources, limitations and tests. Commercial quality, exact high-volume search terms, production-grade upscaling and automated marketplace submission remain unverified.
-
-Further verified facts: the owner separately confirmed Images Free. A private Workers KV namespace `kitwise-production-assets` was created under the existing account for a capped preview spool; no R2 or paid plan enabled. A manual existing-uploader readiness run (43785061464) reported all four uploader secrets missing: KITWISE_STATE_KEY, KITWISE_GOOGLE_CREDENTIALS, KITWISE_DRIVE_FOLDER_ID and KITWISE_TARGETS_JSON. Actual connection/transfer steps were skipped. This is an established configuration blocker, not a successful transfer or proof of invalid credentials. Configure these only through secure repository settings; never request their values in chat.
-
-## Deployed free production pilot
-
-- PR #10 merged at `4a0fe6ae4429a04918215813a5bdbe40469b6cbc` after all GitHub CI checks passed on reviewed head `3f542a6…`. 58 Cloudflare/Node tests pass; the SQL integration test runs four actual SQLite contention/rollback/quota cases.
-- Deployed Worker version `c0ad34cf-0f76-4324-9cc5-3ae72e1cf5ff`, deployment `9c8f82c7-2aa0-4b4f-aa93-7ea63359e184`, 100% traffic, 2026-11-16 01:24:50 UTC. Previous version `57a2395b-8577-43aa-a773-cbd9c550e03a` remains the code rollback point; do not drop new pilot tables or change secrets on rollback.
-- Applied additive migration `0006_production_pilot.sql` once to the existing D1 DB and recorded it in d1_migrations. The 15 research rows remain intact. No research claim resets, receipt changes or private exports.
-- Bound private KV spool `kitwise-production-assets` and Images to the same Worker. Owner confirmed Workers Free and Images Free; pilot flags reflect those confirmations and the successful Gemma probe. R2 and paid upgrades remain disabled. Existing Chairman and Tavily secret bindings preserved without retrieving values.
-- Original daily research cron remains `17 7 * * *`. Independent production cron `*/15 * * * *` was installed at 01:25:15 UTC. Cron propagation can delay first execution; empty job tables do not establish failure. Production requires successful current-day research and is bounded by quota/backlog/storage gates.
-- Manual authenticated acceptance-check workflow 43786170241 could not pass the first edge request: unauthenticated /api/overview returned HTTP 403 instead of the expected Worker-level 401. No generation was invoked by that workflow. This is an edge-access blocker, not a failed model test or a reason to change auth. The browser owner can use the authenticated production-test button; otherwise inspect scheduled execution in D1.
-- Separate live model tests verified generation and actual-image captioning. Native Worker production/upscale execution is still pending observation at this record. Marketplace transfer remains blocked by the four missing uploader secrets, and final portal submission remains distinct.
-
-## First scheduled native pilot result and quality correction
-
-- The quarter-hour cron executed without the laptop at 01:45:13–01:45:27 UTC on November 16. Job 9c47eeb2… completed its technical generation/storage/upscale/caption chain in approximately 14 seconds: original 1024×1024 JPEG (283,997 bytes), final 2048×2048 JPEG (443,411 bytes), both retained privately. One monthly image transformation reservation was recorded. The final file was retrieved through the authenticated account API and visually inspected. This establishes an integrated native-binding technical run, not a saleable image or proof of buyer demand.
-- Quality inspection found an unrequested readable “Good Grain” sticker and uncertain botanical/food identification. The original automated reviewer had incorrectly returned visual_pass=true. The job remains needs_review, effective visual_pass=false with recorded inspection reasons. No transfer or publication occurred.
-- Reworked the vision contract to require explicit text/brand/people/geometry/matching/uncertainty fields. Deterministic validation now overrides a model pass whenever forbidden visible content or uncertainty is recorded; missing flags fail closed. Generation receives fixed no-writing/no-overlay constraints, and the selected source IDs/actual generation brief are preserved privately for future diagnosis.
-- A real Gemma recheck of the SAME enlarged image with the stricter contract returned visual_pass=false, detected the Good Grain writing/graphic, flagged concept mismatch and unknown seed/red-object identities; reported 12.41 neurons. Updated the draft to conservative wording and retained the prior caption/inspection record. This corrects a demonstrated false positive; it does not establish perfect automated QA.
-- Local suite now passes 63 tests, including the actual false-positive scenario and strict missing-field behavior. Ongoing generation is still a bounded preview pilot, stops at three unresolved previews, and cannot upload held assets. Contributor configuration is still missing. No paid resources, model terms or permission expansion were introduced.
-
-Follow-up observation: a 02:00 UTC scheduled attempt failed in the brief stage before any image was created. A direct replay returned a valid brief, and the new brief-persistence SQL compiled successfully; the discarded original exception prevents an exact retrospective cause. Do not relabel that historical failure as a proven JSON or database error. The next patch requests provider JSON mode (live GLM test accepted it), records only brief response shape/length/finish metadata, and distinguishes invalid JSON, adapter, database and provider failures with fixed sanitized codes. Research history and charged reservations are preserved.
+1. Finish local tests, review the diff and update PR #16.
+2. Obtain scoped Chairman approval for merge/manual deployment and verify the connected Tavily account has pay-as-you-go disabled if zero additional fees are required.
+3. Run exactly one v2.1 acceptance batch without resetting claims. Verify at least eight documents, four hosts and four departments; inspect findings, occasions, deliverables, citations and unsupported-claim handling.
+4. If synthesis is still materially weak, run a same-evidence model benchmark; do not introduce a GitHub research harness or paid inference by assumption.
+5. Keep production paused until research and the existing three previews are separately resolved. Research quality does not bypass QA, rights, transfer, human marketplace verification or publication approval.
