@@ -70,6 +70,24 @@ class ProductionLedgerTests(unittest.TestCase):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT reserved_neurons FROM production_days').fetchone()[0], 512)
 
+    def test_terminal_reviews_are_append_only_and_do_not_rewrite_jobs(self):
+        self.assertEqual(self.claim('review-me'), 1)
+        with self.connect() as db:
+            db.execute("UPDATE production_jobs SET status='needs_review',object_key='private.jpg'")
+            db.execute("""INSERT INTO production_review_events
+                (id,job_id,decision,target,category,reason_code,created_at,reviewer_role,
+                 quality_confirmed,rights_confirmed,ai_disclosure_confirmed)
+                VALUES ('review-1','review-me','approved_for_transfer','adobe',8,
+                 'approved_after_manual_review','2026-11-30T10:00:00Z','chairman',1,1,1)""")
+            self.assertEqual(db.execute("SELECT status,object_key FROM production_jobs WHERE id='review-me'").fetchone(),
+                             ('needs_review', 'private.jpg'))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("""INSERT INTO production_review_events
+                    (id,job_id,decision,target,category,reason_code,created_at,reviewer_role,
+                     quality_confirmed,rights_confirmed,ai_disclosure_confirmed)
+                    VALUES ('review-2','review-me','rejected','adobe',NULL,
+                     'quality_not_sufficient','2026-11-30T10:01:00Z','chairman',0,0,0)""")
+
 
 if __name__ == '__main__':
     unittest.main()

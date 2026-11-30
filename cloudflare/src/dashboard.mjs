@@ -63,6 +63,8 @@ td{color:#c9d6e8}td small{color:#889bb5;display:block}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .list-line{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #253852;padding:12px 0;font-size:13px}
 .list-line:last-child{border-bottom:0}
+.review-controls{display:grid;gap:8px;width:100%;padding:10px;border:1px solid #314965;border-radius:9px;background:#102139}
+.review-controls label{display:flex;align-items:center;gap:8px}.review-controls input,.review-controls select{padding:8px;border:1px solid #314965;border-radius:7px;background:#0d1a2b;color:#e6eefb}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}}
 @media(max-width:700px){.shell{display:block}.sidebar{padding:13px 16px;gap:14px;border-bottom:1px solid #26364a}.nav{flex-direction:row;overflow-x:auto}.nav button{white-space:nowrap}.sidebar-bottom,.side-label{display:none}.workspace{padding:21px 17px 50px}.top{align-items:flex-start;flex-direction:column}h2{font-size:26px}.gate form{flex-direction:column}.grid{gap:9px}.metric{padding:14px}.metric strong{font-size:25px}.card{padding:17px}}
 </style></head>
@@ -256,7 +258,7 @@ function renderProduction(){
     (p.next_reset?new Date(p.next_reset).toLocaleString():"unknown")+"."+
     (p.budget&&p.budget.paused_until?" Provider pause until "+new Date(p.budget.paused_until).toLocaleString()+".":""));
   $("production-trigger").disabled=!p.can_generate;
-  setText("production-stages","Image generation and image-based metadata: pilot code. Cloudflare Images ESRGAN upscaling: optional adapter, not yet verified on this account. Marketplace transfer: existing uploader not yet connected to generated files. Final submission: contributor portal required. AI-generated files are blocked from Shutterstock.");
+  setText("production-stages","Image generation, native enlargement and image-based metadata: bounded pilot. Chairman review records are append-only and can mark a qualifying Adobe asset eligible for secure transfer. Marketplace transfer: existing uploader not yet connected to generated files. Final submission: contributor portal required. AI-generated files are blocked from Shutterstock.");
   var list=$("production-jobs");list.replaceChildren();
   assetUrls.forEach(function(url){URL.revokeObjectURL(url)});assetUrls=[];
   (p.jobs||[]).forEach(function(job){
@@ -265,6 +267,37 @@ function renderProduction(){
     line.appendChild(label);
     if(job.error_code){var failure=document.createElement("p");failure.textContent="Failure during "+String(job.error_stage||"unknown stage")+": "+String(job.error_code).replace(/_/g," ");line.appendChild(failure)}
     if(job.qa){var checks=document.createElement("p");checks.textContent=(job.qa.resolution_ok===true?"Resolution minimum met; quality and rights still need review.":job.qa.resolution_ok===false?"Resolution minimum not met.":"Resolution check incomplete.")+" Automated visual screen: "+(job.qa.visual_pass===true?"provisional pass":job.qa.visual_pass===false?"failed":"unknown")+". Not transferred or submitted."+(job.qa.issues&&job.qa.issues.length?" Issues: "+job.qa.issues.join("; "):"");line.appendChild(checks)}
+    if(job.review){var reviewed=document.createElement("p");reviewed.textContent="Chairman review: "+String(job.review.decision).replace(/_/g," ")+
+      (job.review.category?"; Adobe category "+job.review.category:"")+"; reason "+String(job.review.reason_code||"recorded").replace(/_/g," ")+". "+
+      (job.transfer_eligible?"Eligible for the future secure-transfer bridge; not transferred or submitted.":"Not eligible for transfer.");line.appendChild(reviewed)}
+    else if(["needs_resolution","needs_review","failed"].includes(job.status)){
+      var reviewBox=document.createElement("div");reviewBox.className="review-controls";
+      var rejectReason=document.createElement("select");
+      [["quality_not_sufficient","Quality not sufficient"],["resolution_insufficient","Resolution insufficient"],
+       ["visible_text_or_mark","Visible text or mark"],["uncertain_subject","Uncertain subject"],
+       ["geometry_defect","Geometry defect"],["concept_mismatch","Concept mismatch"],
+       ["rights_not_cleared","Rights not cleared"],["category_not_supported","Category not supported"],
+       ["commercial_use_case_unvalidated","Commercial use case unvalidated"],["duplicate_or_unneeded","Duplicate or unneeded"]].forEach(function(item){
+        var option=document.createElement("option");option.value=item[0];option.textContent=item[1];rejectReason.appendChild(option)
+      });
+      var reject=document.createElement("button");reject.type="button";reject.className="secondary-btn";reject.textContent="Reject and retain history";
+      reject.addEventListener("click",async function(){if(!key)return;reject.disabled=true;
+        try{var response=await fetch("/api/production/assets/"+encodeURIComponent(job.id)+"/review",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({decision:"rejected",reason_code:rejectReason.value}),cache:"no-store"});if(!response.ok)throw Error("review_failed");await loadProduction()}
+        catch(_){reject.textContent="Review not recorded; refresh and retry."}finally{reject.disabled=false}});
+      reviewBox.appendChild(rejectReason);reviewBox.appendChild(reject);
+      if(job.status==="needs_review"&&job.qa&&job.qa.visual_pass===true&&job.qa.resolution_ok===true&&(!job.qa.issues||job.qa.issues.length===0)){
+        var category=document.createElement("input");category.type="number";category.min="1";category.max="21";category.placeholder="Adobe category 1–21";
+        function confirmation(labelText){var label=document.createElement("label"),box=document.createElement("input");box.type="checkbox";label.appendChild(box);var words=document.createElement("span");words.textContent=labelText;label.appendChild(words);reviewBox.appendChild(label);return box}
+        var quality=confirmation("I inspected the final pixels and accept the quality"),rights=confirmation("I confirmed rights and release requirements"),disclosure=confirmation("I will keep the generative-AI disclosure");
+        var approve=document.createElement("button");approve.type="button";approve.className="secondary-btn";approve.textContent="Approve for secure Adobe transfer";
+        approve.addEventListener("click",async function(){if(!key)return;approve.disabled=true;
+          try{var value=Number(category.value);if(!Number.isInteger(value)||value<1||value>21||!quality.checked||!rights.checked||!disclosure.checked)throw Error("confirmations_required");
+            var response=await fetch("/api/production/assets/"+encodeURIComponent(job.id)+"/review",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({decision:"approved_for_transfer",target:"adobe",category:value,quality_confirmed:true,rights_confirmed:true,ai_disclosure_confirmed:true}),cache:"no-store"});if(!response.ok)throw Error("review_failed");await loadProduction()}
+          catch(_){approve.textContent="Complete every confirmation and retry."}finally{approve.disabled=false}});
+        reviewBox.appendChild(category);reviewBox.appendChild(approve);
+      }
+      line.appendChild(reviewBox);
+    }
     if(job.metadata){
       var metadata=document.createElement("p");metadata.textContent=job.metadata.description+" Keywords: "+(job.metadata.keywords||[]).join(", ");line.appendChild(metadata);
       var sidecar=document.createElement("button");sidecar.type="button";sidecar.className="secondary-btn";sidecar.textContent="Download draft metadata";

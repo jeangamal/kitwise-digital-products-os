@@ -3,6 +3,10 @@ export const IMAGE_MODEL="@cf/black-forest-labs/flux-1-schnell";
 export const VISION_MODEL="@cf/google/gemma-4-26b-a4b-it";
 const PLAN_MODEL="@cf/zai-org/glm-4.7-flash";
 export const DAILY_RESERVATION=8000, JOB_RESERVATION=512, MAX_IMAGE_BYTES=2_000_000;
+const REJECTION_REASONS=["resolution_insufficient","quality_not_sufficient","visible_text_or_mark",
+  "uncertain_subject","geometry_defect","concept_mismatch","rights_not_cleared",
+  "category_not_supported","commercial_use_case_unvalidated","duplicate_or_unneeded"];
+const UNRESOLVED_PREDICATE="(status IN ('needs_resolution','needs_review') OR (status='failed' AND object_key IS NOT NULL)) AND NOT EXISTS (SELECT 1 FROM production_review_events review WHERE review.job_id=production_jobs.id AND review.decision IN ('approved_for_transfer','rejected'))";
 export const CAPTION_PROMPT='Inspect actual pixels, not desired prompt contents. Return JSON only with title (5-70 characters no commas), description (10-600 characters), keywords (15-35 distinct relevant English terms ordered most important first), visual_pass (boolean), issues (array), text_present (boolean), visible_text (array of strings), logo_or_watermark_present (boolean), people_present (boolean), geometry_defects_present (boolean), matches_requested_concept (boolean), uncertain_identifications (array of strings). ANY readable text, lettering, label, slogan, sticker graphic, logo, watermark, people, malformed geometry or mismatch must make visual_pass FALSE; correctly spelled text is still forbidden in this pilot. Record visible writing in visible_text even if it looks decorative. Use conservative visible descriptions; do not guess food or plant species, organic status or health claims. List uncertain identifications. Never claim transparent background, 4K, 8K, camera-captured origin, sales or buyer demand. No AI-generated/generative AI terms in title/description/keywords; disclosure is a separate required portal field. Model QA is provisional, never stock acceptance.';
 const GENERATION_CONSTRAINTS=" Unbranded undecorated object. Plain uninterrupted studio background. No writing, letters, logos, slogans, sticker overlays or watermarks anywhere. No people.";
 const text=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";
@@ -164,10 +168,66 @@ function base64Bytes(bytes) {
   return btoa(pieces.join(""));
 }
 
+export function validateProductionReview(value) {
+  if(!value||typeof value!=="object"||Array.isArray(value))throw Error("production_review_invalid");
+  if(value.decision==="rejected") {
+    if(!REJECTION_REASONS.includes(value.reason_code))throw Error("production_review_reason_invalid");
+    return {decision:"rejected",target:"adobe",category:null,reason_code:value.reason_code,
+      quality_confirmed:false,rights_confirmed:false,ai_disclosure_confirmed:false};
+  }
+  if(value.decision!=="approved_for_transfer"||value.target!=="adobe"||
+    !Number.isInteger(value.category)||value.category<1||value.category>21||
+    value.quality_confirmed!==true||value.rights_confirmed!==true||
+    value.ai_disclosure_confirmed!==true)throw Error("production_review_invalid");
+  return {decision:"approved_for_transfer",target:"adobe",category:value.category,
+    reason_code:"approved_after_manual_review",quality_confirmed:true,rights_confirmed:true,
+    ai_disclosure_confirmed:true};
+}
+function reviewProjection(row) {
+  if(!row)return null;
+  return {id:row.id,decision:row.decision,target:row.target,category:row.category==null?null:Number(row.category),
+    reason_code:row.reason_code,created_at:row.created_at,
+    quality_confirmed:row.quality_confirmed===1,rights_confirmed:row.rights_confirmed===1,
+    ai_disclosure_confirmed:row.ai_disclosure_confirmed===1,
+    transfer_eligible:row.decision==="approved_for_transfer"};
+}
+export async function recordProductionReview(env,jobId,value,now=new Date()) {
+  if(!env?.DB||typeof jobId!=="string"||!/^[a-f\d-]{36}$/i.test(jobId))throw Error("production_review_invalid");
+  const review=validateProductionReview(value);
+  const existing=await env.DB.prepare("SELECT id,decision,target,category,reason_code,created_at,quality_confirmed,rights_confirmed,ai_disclosure_confirmed FROM production_review_events WHERE job_id=? LIMIT 1").bind(jobId).first();
+  if(existing)return {status:"already_recorded",review:reviewProjection(existing)};
+  const job=await env.DB.prepare("SELECT id,status,object_key,width,height,final_width,final_height,metadata_json,qa_json FROM production_jobs WHERE id=?").bind(jobId).first();
+  if(!job)return {status:"not_found",review:null};
+  const unresolved=["needs_resolution","needs_review"].includes(job.status)||(job.status==="failed"&&!!job.object_key);
+  if(!unresolved)throw Error("production_review_state_invalid");
+  if(review.decision==="approved_for_transfer") {
+    let metadata,qa;
+    try{metadata=JSON.parse(job.metadata_json);qa=JSON.parse(job.qa_json)}catch(_){throw Error("production_review_evidence_invalid")}
+    const width=Number(job.final_width||job.width),height=Number(job.final_height||job.height);
+    if(job.status!=="needs_review"||qa?.visual_pass!==true||qa?.resolution_ok!==true||
+      !Array.isArray(qa?.issues)||qa.issues.length!==0||metadata?.ai_generated!==true||
+      !Array.isArray(metadata?.targets)||!metadata.targets.includes("adobe")||metadata.targets.includes("shutterstock")||
+      width*height<4_000_000)throw Error("production_review_evidence_invalid");
+  }
+  const eventId=crypto.randomUUID(),createdAt=now.toISOString();
+  try{
+    await env.DB.prepare("INSERT INTO production_review_events (id,job_id,decision,target,category,reason_code,created_at,reviewer_role,quality_confirmed,rights_confirmed,ai_disclosure_confirmed) VALUES (?,?,?,?,?,?,?,'chairman',?,?,?)")
+      .bind(eventId,jobId,review.decision,review.target,review.category,review.reason_code,createdAt,
+        review.quality_confirmed?1:0,review.rights_confirmed?1:0,review.ai_disclosure_confirmed?1:0).run();
+  }catch(_){
+    const raced=await env.DB.prepare("SELECT id,decision,target,category,reason_code,created_at,quality_confirmed,rights_confirmed,ai_disclosure_confirmed FROM production_review_events WHERE job_id=? LIMIT 1").bind(jobId).first();
+    if(raced)return {status:"already_recorded",review:reviewProjection(raced)};
+    throw Error("production_review_write_failed");
+  }
+  return {status:"recorded",review:reviewProjection({id:eventId,...review,created_at:createdAt,
+    quality_confirmed:review.quality_confirmed?1:0,rights_confirmed:review.rights_confirmed?1:0,
+    ai_disclosure_confirmed:review.ai_disclosure_confirmed?1:0})};
+}
+
 export async function productionOverview(env,now=new Date()) {
   const readiness=productionReadiness(env);
   try{
-    const pending=await env.DB.prepare("SELECT COUNT(*) count FROM production_jobs WHERE status IN ('needs_resolution','needs_review') OR (status='failed' AND object_key IS NOT NULL)").first();
+    const pending=await env.DB.prepare("SELECT COUNT(*) count FROM production_jobs WHERE "+UNRESOLVED_PREDICATE).first();
     const day=now.toISOString().slice(0,10);
     const budget=await env.DB.prepare("SELECT day,reserved_neurons,attempted_jobs,paused_until,pause_reason FROM production_days WHERE day=?").bind(day).first();
     const active=await env.DB.prepare("SELECT COUNT(*) count FROM production_jobs WHERE status IN ('running','uncertain')").first();
@@ -178,11 +238,16 @@ export async function productionOverview(env,now=new Date()) {
     if(active?.count>0)limits.push("production_job_already_running_or_uncertain");
     if(budget?.reserved_neurons+JOB_RESERVATION>DAILY_RESERVATION)limits.push("production_daily_budget_reserved");
     if(budget?.paused_until>now.toISOString())limits.push("production_provider_paused");
-    const jobs=await env.DB.prepare("SELECT id,day,research_day,status,started_at,completed_at,width,height,bytes,final_width,final_height,final_bytes,metadata_json,qa_json,error_code,error_stage FROM production_jobs ORDER BY started_at DESC LIMIT 10").all();
+    const jobs=await env.DB.prepare("SELECT id,day,research_day,status,started_at,completed_at,width,height,bytes,final_width,final_height,final_bytes,metadata_json,qa_json,error_code,error_stage,(SELECT decision FROM production_review_events WHERE job_id=production_jobs.id LIMIT 1) review_decision,(SELECT target FROM production_review_events WHERE job_id=production_jobs.id LIMIT 1) review_target,(SELECT category FROM production_review_events WHERE job_id=production_jobs.id LIMIT 1) review_category,(SELECT reason_code FROM production_review_events WHERE job_id=production_jobs.id LIMIT 1) review_reason_code,(SELECT created_at FROM production_review_events WHERE job_id=production_jobs.id LIMIT 1) reviewed_at FROM production_jobs ORDER BY started_at DESC LIMIT 10").all();
     return {...readiness,can_generate:readiness.can_generate&&limits.length===0,
       blockers:[...readiness.blockers,...limits],
       next_reset:nextReset(now),budget:budget||{day,reserved_neurons:0,attempted_jobs:0},
       jobs:(jobs.results||[]).map(j=>({...j,metadata_json:undefined,qa_json:undefined,
+        transfer_eligible:j.review_decision==="approved_for_transfer",
+        review:j.review_decision?{decision:j.review_decision,target:j.review_target,
+          category:j.review_category==null?null:Number(j.review_category),reason_code:j.review_reason_code,
+          created_at:j.reviewed_at}:null,
+        review_target:undefined,review_category:undefined,review_reason_code:undefined,reviewed_at:undefined,
         metadata:j.metadata_json?JSON.parse(j.metadata_json):null,qa:j.qa_json?JSON.parse(j.qa_json):null}))};
   }catch(_){return {...readiness,can_generate:false,blockers:[...readiness.blockers,"production_schema_or_read_unavailable"],jobs:[],budget:null,next_reset:nextReset(now)}}
 }
@@ -198,7 +263,7 @@ export async function runProductionTick(env,options={}) {
   const report=JSON.parse(run.report_json);
   const sources=(report.source_documents||[]).slice(0,12);
   if(sources.length<2||!report.ai_interpretation_unverified)return {status:"awaiting_research"};
-  const pending=await env.DB.prepare("SELECT COUNT(*) count FROM production_jobs WHERE status IN ('needs_resolution','needs_review') OR (status='failed' AND object_key IS NOT NULL)").first();
+  const pending=await env.DB.prepare("SELECT COUNT(*) count FROM production_jobs WHERE "+UNRESOLVED_PREDICATE).first();
   if(!pending||pending.count>=3)return {status:"blocked",blockers:["review_backlog_full"]};
   const id=crypto.randomUUID();
   await env.DB.prepare("INSERT OR IGNORE INTO production_days (day) VALUES (?)").bind(day).run();

@@ -1,7 +1,7 @@
 import { authorizeChairman, chairmanOverview, privateJson, securityHeaders } from "./chairman.mjs";
 import { DASHBOARD_HTML } from "./dashboard.mjs";
 import { seasonCalendar } from "./market-intelligence.mjs";
-import { assetStore, productionOverview, productionReadiness, runProductionTick } from "./production.mjs";
+import { assetStore, productionOverview, productionReadiness, recordProductionReview, runProductionTick } from "./production.mjs";
 import {
   searchOfficialEditorial, makeIndexedPrompt, INDEXED_RESEARCH_MANDATE
 } from "./indexed-research.mjs";
@@ -17,6 +17,21 @@ function json(body, status=200) {
     "content-type":"application/json; charset=utf-8","cache-control":"no-store",
     "x-content-type-options":"nosniff"
   }});
+}
+async function boundedJson(request,maxBytes=2048) {
+  if(!request.body)throw Error("invalid_json");
+  const reader=request.body.getReader(),chunks=[];let total=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      total+=value.byteLength;
+      if(total>maxBytes){await reader.cancel();throw Error("payload_too_large")}
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock()}
+  const bytes=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength}
+  try{return JSON.parse(new TextDecoder().decode(bytes))}catch(_){throw Error("invalid_json")}
 }
 function aiText(response) {
   if(response?.choices?.[0]?.finish_reason==="length")throw new Error("ai_output_truncated");
@@ -187,14 +202,39 @@ export default {
         try{return privateJson(await runProductionTick(env))}
         catch(_){return privateJson({error:"production_runtime_unavailable"},503)}
       }
+      const reviewPath=url.pathname.match(/^\/api\/production\/assets\/([a-f\d-]{36})\/review$/i);
+      if(reviewPath&&request.method==="POST") {
+        const origin=request.headers.get("origin");
+        if(origin&&origin!==url.origin)return privateJson({error:"invalid_origin"},403);
+        let payload;
+        try{payload=await boundedJson(request)}catch(error){return privateJson({error:error?.message==="payload_too_large"?"review_payload_too_large":"production_review_invalid"},error?.message==="payload_too_large"?413:400)}
+        try{
+          const result=await recordProductionReview(env,reviewPath[1],payload);
+          return privateJson(result,result.status==="not_found"?404:200);
+        }catch(error){
+          if(["production_review_invalid","production_review_reason_invalid"].includes(error?.message))
+            return privateJson({error:error.message},400);
+          if(["production_review_state_invalid","production_review_evidence_invalid"].includes(error?.message))
+            return privateJson({error:error.message},409);
+          return privateJson({error:"production_review_unavailable"},503);
+        }
+      }
       const assetPath=url.pathname.match(/^\/api\/production\/assets\/([a-f\d-]{36})\/(image|metadata)$/i);
       if(assetPath&&request.method==="GET") {
         try {
-          const row=await env.DB.prepare("SELECT object_key,upscaled_object_key,metadata_json,qa_json,status FROM production_jobs WHERE id=?").bind(assetPath[1]).first();
+          const row=await env.DB.prepare("SELECT production_jobs.object_key,production_jobs.upscaled_object_key,production_jobs.metadata_json,production_jobs.qa_json,production_jobs.status,production_review_events.decision AS review_decision,production_review_events.target AS review_target,production_review_events.category AS review_category,production_review_events.reason_code AS review_reason_code,production_review_events.created_at AS reviewed_at FROM production_jobs LEFT JOIN production_review_events ON production_review_events.job_id=production_jobs.id WHERE production_jobs.id=?").bind(assetPath[1]).first();
           if(assetPath[2]==="metadata") {
             if(!row?.metadata_json)return privateJson({error:"metadata_unavailable"},404);
-            return new Response(JSON.stringify({...JSON.parse(row.metadata_json),_kitwise:{status:row.status,
-              transfer_eligible:false,qa:row.qa_json?JSON.parse(row.qa_json):null}},null,2),{
+            const metadata=JSON.parse(row.metadata_json);
+            const eligible=row.review_decision==="approved_for_transfer"&&row.review_target==="adobe"&&
+              Number.isInteger(Number(row.review_category))&&Number(row.review_category)>=1&&Number(row.review_category)<=21;
+            if(eligible)metadata.categories={...(metadata.categories||{}),adobe:String(row.review_category)};
+            return new Response(JSON.stringify({...metadata,_kitwise:{status:row.status,
+              review:row.review_decision?{decision:row.review_decision,target:row.review_target,
+                category:row.review_category==null?null:Number(row.review_category),reason_code:row.review_reason_code,
+                created_at:row.reviewed_at}:null,
+              transfer_eligible:eligible,transfer_status:"not_transferred",submission_status:"not_submitted",
+              qa:row.qa_json?JSON.parse(row.qa_json):null}},null,2),{
               headers:securityHeaders({"content-type":"application/json; charset=utf-8",
                 "content-disposition":"attachment; filename=\""+assetPath[1]+".jpg.json\""})
             });

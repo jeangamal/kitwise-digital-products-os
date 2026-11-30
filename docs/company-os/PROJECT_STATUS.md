@@ -1,6 +1,36 @@
-# Kitwise project status — 2026-11-16
+# Kitwise project status — 2026-11-30
 
-## Current snapshot
+## Recovery audit — 2026-11-30
+
+- **Repository:** recovered `main` is `ec9316ae6b5775ac6b082114978c7bf83ed42472`, matching `origin/main`. It is the documented production-pilot results merge on top of deployed code `64467b8a…`; no unmerged implementation was hidden on `main`. Open PR #7 remains the unrelated draft commercial design and open PR #9 is stale release documentation. The local untracked `.DS_Store` predates this recovery work and was not touched.
+- **Authorized connections:** GitHub access is authenticated as the repository owner with admin/push permission. Cloudflare access is authenticated to the existing account. No secret value was retrieved, printed or changed.
+- **Worker:** the existing `kitwise-company-os` Worker is still active at version `7c980cd7-4c3f-4aa2-89b4-7ab268f9722c`, deployment `d9975af4-a9d1-4f54-af9c-bd5e5c1c0058`, 100% traffic, deployed 2026-11-16 02:18:03 UTC. No second Worker was created and no deployment was performed during recovery.
+- **Bindings/configuration:** live settings match the repository template: AI; D1 `kitwise-company-os` (`014cd248-5c1a-4949-8ce7-2ef688979bfd`); private KV `kitwise-production-assets` (`ba4970bd220b4e2b9fd00ce934de4ef8`); Images; secret names `CHAIRMAN_DASHBOARD_KEY` and `TAVILY_API_KEY`; Free-plan production flags; compatibility date `2026-10-15`; observability enabled. Images account statistics were not authorized to the current read connection, so no usage total is claimed.
+- **Schedules:** both intended triggers remain installed: research `17 7 * * *` and independent production `*/15 * * * *`. The schedule metadata was modified on November 20 without a Worker code deployment; the cron expressions themselves match source.
+- **D1:** migrations `0001`–`0006` are applied and all historical tables remain present. Fresh aggregate inspection found 29 curated research days: 15 completed and 14 needs-attention. The latest five days through 2026-11-30 are completed with 3–4 documents and no recorded error. No report body, prompt, reasoning or source excerpt was exported.
+- **Production:** the ledger is unchanged at four jobs: one `needs_resolution`, two `needs_review`, and one brief-stage `failed`. It still records 2,048 conservative November neuron reservations and two image-transform reservations. Three unresolved previews still enforce `review_backlog_full`; current daily research success does not bypass that hold.
+- **KV/Images:** the dedicated private KV namespace still exists and is bound. The Images binding is present and the prior two transformation reservations remain in D1. No asset was listed, downloaded, deleted or overwritten during this audit.
+- **Uploader:** the Drive/secure-transfer implementation and encrypted receipt contract remain intact. Authenticated GitHub Actions settings inspected on 2026-11-30 show only the existing Cloudflare, Chairman and Tavily secrets; all four uploader secrets (`KITWISE_STATE_KEY`, `KITWISE_GOOGLE_CREDENTIALS`, `KITWISE_DRIVE_FOLDER_ID`, and `KITWISE_TARGETS_JSON`) remain absent. There are no repository or environment Actions variables. No secret value was displayed, and no marketplace connection or transfer was attempted.
+
+## Recovery implementation in review
+
+- Branch `codex/recovery-review-gate` starts from recovered `main` and adds additive migration `0007_production_reviews.sql` plus a protected Chairman review API/UI. Review decisions are append-only and terminal; original/final KV assets and production job rows are never rewritten or deleted.
+- A candidate can become `approved_for_transfer` only for Adobe, only after automated visual/resolution evidence is already clear, and only with explicit Chairman confirmations for final-pixel quality, rights/releases, the numeric Adobe category and generative-AI disclosure. Rejection uses a fixed allowlisted reason. Neither decision performs a transfer, portal submission, publication or sale.
+- Approved metadata sidecars carry the reviewed Adobe category and still say `not_transferred` / `not_submitted`. AI-generated Shutterstock routing remains impossible.
+- The unresolved-preview count excludes only a recorded terminal review. This provides the missing safe backlog-resolution mechanism while preserving an auditable history; it does not silently approve any of the three live previews.
+- Verification on this branch: **69/69 Cloudflare/Node tests pass**, including five real SQLite contention/quota/review-ledger cases. **38 Python tests pass with one ExifTool integration skip** in an isolated local environment. This Mac lacks ExifTool and a `python` command alias. Its configured package mirror did not serve the exact future pins, although those releases exist on official PyPI; compatible local packages were used only for test execution and `requirements.txt` was not changed.
+- This branch is **not deployed**. Deployment, migration application and any live review decision still require scoped Chairman approval under the Charter.
+
+## Current prioritized blockers
+
+1. Review the three retained previews in the real dashboard after an approved release: reject the demonstrably unsuitable candidates with fixed reasons; approve only a genuinely useful Adobe candidate after category, rights and disclosure confirmation. Buyer/use-case validation remains a business judgment, not an automated model fact.
+2. Implement and verify a private Cloudflare-spool-to-uploader bridge that feeds only `approved_for_transfer` sidecars/files into the existing receipt-preserving executor. The prior Worker HTTP path is denied to machine clients at the Cloudflare edge; do not spoof clients or expose assets publicly.
+3. Securely configure and test the four uploader secrets/receipt-key recovery outside chat. Run `check-connections`, then dry-run, before enabling any transfer. A transfer remains separate from contributor-portal submission.
+4. Perform one small approved Adobe transfer, verify the encrypted inflight/uploaded receipt and inspect the contributor portal manually. Keep final submission, review, acceptance, publication and sale separate.
+
+## Historical snapshot — 2026-11-16
+
+### Current snapshot
 
 - **Deployed code:** 64467b8a61e91e571289ddb408fe8c9b4ef4d519 (merged PR #13), Worker version 7c980cd7-4c3f-4aa2-89b4-7ab268f9722c, 100% traffic, deployed November 16 at 02:18:03 UTC. Existing D1/auth/Tavily bindings, private KV and Images preserved. The earlier release records below are historical steps.
 - **Working live:** daily research; two scheduled native generation → private original → 2048×2048 enlargement → actual-image metadata/QA runs; authenticated download/sidecar code is deployed. Private artifacts were retrieved and visually inspected through the account API. The second native run (02:15:13–02:15:29 UTC) produced an unbranded origami-crane candidate with 20 keywords and all explicit visual flags clear; it remains needs_review, not approved or published.
